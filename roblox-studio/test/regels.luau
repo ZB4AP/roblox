@@ -61,7 +61,7 @@ for _, x in Doelen.ROBUX do kijk(x.naam); kijk(x.tekst); kijk(x.naam .. " is van
 for _, x in { "12 munten   Sam op 40 m", "Lava 9 m onder je", "7 vaart", "Je beste van vandaag is 12.3 m. Je pakte 4 munten.", "Nog 2.1 m en je bent Sam voorbij. Je pakte 4 munten.", "Stuiter vandaag", "2 van 30 sterren", "3 van 24 gehaald", "4 sterren", "Je hebt 20 munten", "40 munten verdiend" } do kijk(x) end
 -- losse zinnen uit de client
 for _, f in { "src/client/init.client.luau", "src/client/Scherm.luau", "src/client/Wereld.luau" } do
-	for s in string.gmatch(fs.readFile(f), '"([A-Z][^"\n]- [^"\n]-)"') do if not string.find(s, "%%%%") and not string.find(s, "Ultimate") and not string.find(s, "^Versteen%w") then kijk(s) end end
+	for s in string.gmatch(fs.readFile(f), '"([A-Z][^"\n]- [^"\n]-)"') do if not string.find(s, "%%") and not string.find(s, "Ultimate") and not string.find(s, "^Versteen%w") then kijk(s) end end
 end
 for _, m in mist do print("  mist:", m) end
 print(aantal, "teksten gecontroleerd,", #mist, "zonder Engels")
