@@ -6,7 +6,8 @@ export class Sim {
   constructor(level, beelden = [], opties = {}) {
     this.level = level; level.tot(60);
     this.t = 0; this.begonnen = false; this.dood = false;
-    this.lava = -9; this.zonderLava = !!opties.zonderLava;
+    this.lava = -9; this.zonderLava = !!opties.zonderLava; this.o = opties;
+    this.g = G * (opties.zwaar || 1); this.maxSteen = opties.maxSteen || MAXSTEEN; this.lavaX = opties.lavaX || 1;
     this.p = { x: 10, y: 0, z: 0, vx: 0, vy: 0, vz: 0, kijk: Math.PI / 2, grond: true, op: level.blokken[0], coyote: 0, buffer: 0, verdoofd: 0, veerT: 0 };
     this.steen = 1; this.hoogte = 0; this.maxIdx = 0; this.laatste = -9; this.vaart = 0; this.besteVaart = 0;
     this.munten = 0; this.gebruikt = 0; this.vreemd = 0;
@@ -72,7 +73,7 @@ export class Sim {
     // verstenen
     if (inv.versteen) this.versteen();
 
-    p.vy = Math.max(-30, p.vy - G * dt);
+    p.vy = Math.max(-30, p.vy - this.g * dt);
     const vorigY = p.y, wasGrond = p.grond;
     // horizontaal, per as
     for (const as of ['x', 'z']) {
@@ -103,7 +104,7 @@ export class Sim {
 
     // lava: rustig begin, daarna steeds sneller; blijft nooit ver achter
     if (!this.zonderLava) {
-      const v = Math.min(1.75, 0.45 + t * 0.0075);
+      const v = Math.min(1.75, 0.45 + t * 0.0075) * this.lavaX;
       this.lava = Math.max(this.lava + v * dt, this.hoogte - 24);
       if (p.y < this.lava + 0.15) { this.dood = true; this.meld('dood'); }
     }
@@ -147,9 +148,9 @@ export class Sim {
       if (Math.hypot(m.x - p.x, m.y - cy, m.z - p.z) < 1.15) { m.weg = true; this.munten += this.muntWaarde; this.meld('munt', { m, n: this.muntWaarde }); }
     }
     for (const b of this.vast()) {
-      if (b.kristal && !b.kristalOp && Math.hypot(b.x - p.x, b.y + 1 - cy, b.z - p.z) < 1.35 && (this.steen < MAXSTEEN || !b.kristalTerug)) {
+      if (b.kristal && !b.kristalOp && Math.hypot(b.x - p.x, b.y + 1 - cy, b.z - p.z) < 1.35 && (this.steen < this.maxSteen || !b.kristalTerug)) {
         b.kristalOp = this.t;
-        if (this.steen < MAXSTEEN) this.steen++; else this.munten += 5;
+        if (this.steen < this.maxSteen) this.steen++; else this.munten += 5;
         this.meld('kristal', { blok: b });
       }
       if (b.soort === 'klopper' && p.verdoofd < -0.4) {

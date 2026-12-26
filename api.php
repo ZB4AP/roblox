@@ -57,7 +57,7 @@ try {
         $q->execute([$vak, $speler]);
         $geesten = array_map(fn($r) => ['naam' => $r['naam'], 'kleur' => $r['kleur'], 'dm' => $r['dm'], 'pad' => json_decode($r['pad'])], $q->fetchAll());
         // Beelden: nieuwste eerst, met wat afstand ertussen
-        $q = $db->prepare('SELECT naam, x, y, z FROM beeld WHERE dag=? ORDER BY id DESC LIMIT 500');
+        $q = $db->prepare('SELECT naam, x, y, z, stijl FROM beeld WHERE dag=? ORDER BY id DESC LIMIT 500');
         $q->execute([$vak]);
         $beelden = [];
         foreach ($q as $b) {
@@ -67,7 +67,7 @@ try {
             $beelden[] = $b;
             if (count($beelden) >= 50) break;
         }
-        uit(['dag' => $dag, 'zaad' => (int) date('Ymd'), 'lijst' => lijst($db, $vak, $speler), 'ik' => rang($db, $vak, $speler), 'geesten' => $geesten, 'beelden' => $beelden]);
+        uit(['dag' => $dag, 'seed' => (int) date('Ymd'), 'lijst' => lijst($db, $vak, $speler), 'ik' => rang($db, $vak, $speler), 'geesten' => $geesten, 'beelden' => $beelden]);
     }
 
     if ($actie === 'run' && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -100,13 +100,13 @@ try {
             ON CONFLICT(dag,speler) DO UPDATE SET naam=excluded.naam, dm=excluded.dm, ms=excluded.ms, kleur=excluded.kleur, pad=excluded.pad, om=excluded.om
             WHERE excluded.dm > run.dm OR (excluded.dm = run.dm AND excluded.ms < run.ms)')
             ->execute([$vak, $speler, $naam, $dm, $ms, $kleur, $pad ? json_encode($pad) : null, time()]);
-        $q = $db->prepare('INSERT INTO beeld (dag,speler,naam,x,y,z) VALUES (?,?,?,?,?,?)');
+        $q = $db->prepare('INSERT INTO beeld (dag,speler,naam,x,y,z,stijl) VALUES (?,?,?,?,?,?,?)');
         foreach (array_slice(is_array($in['beelden'] ?? null) ? $in['beelden'] : [], -6) as $b) {
-            if (!is_array($b) || count($b) !== 3) continue;
+            if (!is_array($b) || count($b) < 3) continue;
             [$x, $y, $z] = [getal($b[0] ?? null, -200, 200), getal($b[1] ?? null, 0, 100000), getal($b[2] ?? null, -200, 200)];
             $r = hypot($x, $z);
             if ($r < 62 || $r > 180 || $y < 60 || $y > $dm + 150) continue;
-            $q->execute([$vak, $speler, $naam, $x, $y, $z]);
+            $q->execute([$vak, $speler, $naam, $x, $y, $z, getal($b[3] ?? 0, 0, 30)]);
         }
         $db->commit();
         if (random_int(1, 50) === 1) {

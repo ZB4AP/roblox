@@ -1,4 +1,4 @@
-// Bouwt de toren. Zelfde zaad = zelfde toren, bij iedereen.
+// Bouwt de toren. Zelfde seed = zelfde toren, bij iedereen.
 export function rng(a) {
   return () => {
     a = (a + 0x6D2B79F5) | 0;
@@ -17,8 +17,8 @@ export function gat(a, b) {
 }
 
 export class Level {
-  constructor(zaad) {
-    this.r = rng(zaad);
+  constructor(seed, pas) {
+    this.r = rng(seed); this.pas = pas;
     this.blokken = [];
     this.munten = [];
     this.hoek = 0;
@@ -32,6 +32,7 @@ export class Level {
     b.h = b.h || 0.9;
     b.bx = b.x; b.by = b.y; b.bz = b.z;
     b.dx = b.dy = b.dz = 0;
+    if (this.pas) this.pas(b);
     this.blokken.push(b);
     return b;
   }

@@ -5,6 +5,7 @@ import { Stuiter } from 'stuiter';
 import { figuur, loopstand, UITERLIJK } from 'figuur';
 import { Wereld, ZONES, label } from 'wereld';
 import * as geluid from 'geluid';
+import { PRESTATIES, UITDAGINGEN, SPOREN, BEELDEN, aanpasser, sterrenVoor, telSterren, tel } from 'doelen';
 
 const $ = s => document.querySelector(s), body = document.body, fx = geluid.fx;
 const rustig = matchMedia('(prefers-reduced-motion: reduce)').matches, tik = matchMedia('(pointer: coarse)').matches;
@@ -12,9 +13,10 @@ const lokaal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1
 const m1 = dm => (dm / 10).toFixed(1).replace('.', ',');
 
 /* ---------- opgeslagen voortgang ---------- */
-const st = { id: '', naam: '', munten: 0, skins: [0], skin: 0, record: 0, geluid: true, geleerd: 0, opdr: null, wacht: null, spel: 'versteen', recordS: 0, geleerdS: 0 };
+const st = { id: '', naam: '', munten: 0, skins: [0], skin: 0, record: 0, geluid: true, geleerd: 0, opdr: null, wacht: null, spel: 'versteen', recordS: 0, geleerdS: 0, tellers: null, prest: [], sterren: {}, sporen: [0], spoor: 0, stijlen: [0], stijl: 0, laatsteDag: '' };
 try { Object.assign(st, JSON.parse(localStorage.getItem('versteen') || '{}')); } catch {}
 if (!/^[a-f0-9]{32}$/.test(st.id)) st.id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+if (!st.tellers) st.tellers = { hoogte: st.record / 10, hoogteS: st.recordS / 10, skins: st.skins.length };
 const bewaar = () => { try { localStorage.setItem('versteen', JSON.stringify(st)); } catch {} };
 
 /* ---------- twee games op dezelfde toren ---------- */
@@ -30,6 +32,7 @@ const OPDR = [
   ['versteen', n => `Versteen ${n} keer`, [8, 12, 15], 40], ['hoogte', n => `Klim in Versteen naar ${n} meter`, [40, 60, 80], 60],
   ['munten', n => `Pak ${n} munten`, [30, 45, 60], 35], ['vaart', n => `Haal een vaart van ${n}`, [6, 8, 10], 50],
   ['vreemd', n => `Sta op ${n} beelden van andere spelers`, [2, 3], 45], ['klim', n => `Klim ${n} meter in totaal`, [150, 200, 250], 45], ['kristal', n => `Pak ${n} kristallen`, [8, 12], 35],
+  ['hoogteS', n => `Kom in Stuiter ${n} meter hoog`, [60, 100, 150], 60], ['veer', n => `Gebruik ${n} springkussens`, [4, 7], 40], ['ster', n => `Verdien ${n === 1 ? 'een ster' : n + ' sterren'} bij een uitdaging`, [1, 2], 60],
 ];
 function opdrachten() {
   const dag = data?.dag || lokaal();
@@ -40,8 +43,16 @@ function opdrachten() {
   }
   return st.opdr.l;
 }
+// één plek voor alles wat meetelt: prestaties en opdrachten
+const wachtrij = []; let nieuwePrest = [];
+function toast(kop, tekst) { wachtrij.push([kop, tekst]); if (wachtrij.length === 1) volgendeToast(); }
+function volgendeToast() { const e = $('#toast'), [k, t] = wachtrij[0], b = document.createElement('b'); b.textContent = k; e.replaceChildren(b, t); e.classList.add('aan'); setTimeout(() => { e.classList.remove('aan'); setTimeout(() => { wachtrij.shift(); if (wachtrij.length) volgendeToast(); }, 280); }, 2300); }
+const SOORT = { skin: ['poppetje', UITERLIJK], spoor: ['spoor', SPOREN], beeld: ['beeld', BEELDEN] };
+const beloning = p => { if (!p.geeft) return `${p.munten} munten`; const [w, l] = SOORT[p.geeft[0]]; return `${p.munten} munten en ${w} ${l[p.geeft[1]].naam}`; };
+function teller(t, n) { for (const p of tel(st, t, n)) { nieuwePrest.push(p); toast(p.titel, `Prestatie gehaald: ${beloning(p)}`); fx.record(); if (p.geeft?.[0] === 'skin') teller('skins', st.skins.length); } }
 function vorder(soort, n, max) {
-  for (const o of opdrachten()) { const [s, , , prijs] = OPDR[o.i]; if (s !== soort || o.v >= o.n) continue; o.v = Math.min(o.n, max ? Math.max(o.v, n) : o.v + n); if (o.v >= o.n) { st.munten += prijs; flits(`Opdracht klaar: +${prijs}`); fx.record(); } }
+  if (soort !== 'ster') teller(soort, n);
+  for (const o of opdrachten()) { const [s, , , prijs] = OPDR[o.i]; if (s !== soort || o.v >= o.n) continue; o.v = Math.min(o.n, max ? Math.max(o.v, n) : o.v + n); if (o.v >= o.n) { st.munten += prijs; toast('Opdracht klaar', `${prijs} munten verdiend`); fx.record(); teller('opdr', 1); } }
 }
 function toonOpdr(ul) { ul.replaceChildren(...opdrachten().map(o => { const [, t, , p] = OPDR[o.i], li = document.createElement('li'), af = o.v >= o.n; li.className = af ? 'af' : ''; li.innerHTML = '<span></span><span></span><div class="balk"><i></i></div>'; li.children[0].textContent = t(o.n); li.children[1].textContent = af ? 'Klaar' : `${Math.floor(o.v)}/${o.n}, ${p} munten`; li.querySelector('i').style.width = o.v / o.n * 100 + '%'; return li; })); }
 
@@ -51,7 +62,7 @@ async function api(a, lijf) {
   const vak = lijf?.spel || spel, c = new AbortController(), to = setTimeout(() => c.abort(), 9000);
   try { const r = await fetch(`api.php?a=${a}&spel=${vak}`, { method: lijf ? 'POST' : 'GET', headers: { 'X-Speler': st.id, ...(lijf && { 'Content-Type': 'application/json' }) }, body: lijf && JSON.stringify(lijf), signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(to); }
 }
-async function haalDag() { const s = spel; try { const d = await api('dag'); alle[s] = d; if (s === spel) data = d; await inhalen(); } catch { if (s !== spel) return; if (!data || data.dag !== lokaal()) data = { dag: lokaal(), zaad: +lokaal().replaceAll('-', ''), lijst: [], geesten: [], beelden: [], ik: null }; data.los = true; } if (s === spel) dagregel(); }
+async function haalDag() { const s = spel; try { const d = await api('dag'); alle[s] = d; if (s === spel) data = d; await inhalen(); } catch { if (s !== spel) return; if (!data || data.dag !== lokaal()) data = { dag: lokaal(), seed: +lokaal().replaceAll('-', ''), lijst: [], geesten: [], beelden: [], ik: null }; data.los = true; } if (s === spel) dagregel(); }
 // score van een offline poging alsnog insturen, zolang het dezelfde dag is
 async function inhalen() {
   const w = st.wacht; if (!w) return;
@@ -80,14 +91,15 @@ addEventListener('resize', maat); maat();
 let ik = null; function kleed() { if (ik) scene.remove(ik); ik = figuur(st.skin); scene.add(ik); } kleed();
 
 /* ---------- toestand ---------- */
-let sim, stand = 'menu', modus = 'dag', geesten = [], pad = [], padT = 0, traag = 0, schud = 0, plet = 0, fase = 0, yaw = 0, camY = 3, camH = 0, echt = 0, kloofTip = false, doodT = 0, laatsteRun = null, recordGemeld = false, stappen = 0;
+let sim, uitd = null, nipT = -9, spoorT = 0, stand = 'menu', modus = 'dag', geesten = [], pad = [], padT = 0, traag = 0, schud = 0, plet = 0, fase = 0, yaw = 0, camY = 3, camH = 0, echt = 0, kloofTip = false, doodT = 0, laatsteRun = null, recordGemeld = false, stappen = 0;
 const leegInv = { x: 0, z: 0, spring: false, springVast: false, versteen: false };
 
 function nieuw(m) {
   modus = m; wereld.leeg(); geesten.forEach(g => scene.remove(g.f)); geesten = [];
-  const dag = m === 'dag', zaad = dag ? data.zaad : Math.floor(Math.random() * 1e9);
-  const beelden = dag ? data.beelden.map(b => ({ x: b.x / 10, y: b.y / 10, z: b.z / 10, naam: b.naam })) : [];
-  sim = isS() ? new Stuiter(zaad, beelden) : new Sim(new Level(zaad), beelden);
+  const dag = m === 'dag', o = m === 'uitd' ? uitd.opties : {}, seed = dag ? data.seed : m === 'uitd' ? 7000 + UITDAGINGEN.indexOf(uitd) * 131 : Math.floor(Math.random() * 1e9);
+  wereld.nacht = !!o.nacht; nieuwePrest = []; nipT = -9;
+  const beelden = dag ? data.beelden.map(b => ({ x: b.x / 10, y: b.y / 10, z: b.z / 10, naam: b.naam, stijl: b.stijl })) : [];
+  sim = isS() ? new Stuiter(seed, beelden, o) : new Sim(new Level(seed, aanpasser(o)), beelden, o);
   if (dag) {
     geesten = data.geesten.filter(g => g.pad?.length > 6).map(g => { const f = figuur(g.kleur, { geest: true }), l = label(g.naam, { groot: 0.5 }); l.position.y = 2.15; f.add(l); scene.add(f); return { ...g, f }; });
     const top = data.lijst[0]; if (top && !top.ik) wereld.ring(top.dm / 10, `${top.naam} ${m1(top.dm)} m`, 0xffc93c);
@@ -96,6 +108,8 @@ function nieuw(m) {
   pad = []; padT = 0; traag = schud = plet = 0; yaw = 0; camY = 3; camH = 0; recordGemeld = false; stappen = 0; ik.visible = true;
 }
 function speel(m) {
+  if (st.laatsteDag !== lokaal()) { st.laatsteDag = lokaal(); teller('dagen', 1); }
+  $('#flits').classList.remove('aan');
   geluid.start(); geluid.muziekAan(true); nieuw(m); stand = 'spel'; body.classList.remove('menu'); $('#klaar').hidden = $('#pauze').hidden = true; vingers.clear(); toets.clear(); kn.spring = kn.versteen = false;
   stick.x = stick.y = 0; hudVast = {}; $('#vaart').className = ''; document.activeElement?.blur();
   tip(isS() ? (st.geleerdS ? '' : tik ? 'Veeg met je duim naar links of rechts' : 'Stuur met A en D of de pijltjes. Shift maakt een beeld onder je.') : st.geleerd < 1 ? (tik ? 'Links lopen, rechts springen' : 'Lopen met WASD of pijltjes, springen met spatie') : '');
@@ -166,7 +180,8 @@ function verwerk() {
     }
     if (e.soort === 'vaartweg') $('#vaart').classList.remove('aan');
     if (e.soort === 'land') plet = Math.min(0.4, -e.val * 0.02);
-    if (e.soort === 'versteen') { traag = 0.07; schud = 0.22; plet = -0.3; wereld.strooi(p.x, p.y - 0.6, p.z, 22, STEENK, { vy: 4, spreid: 4.5, maat: 0.22 }); vorder('versteen', 1); navigator.vibrate?.(18); if (kloofTip) { st.geleerd = 3; kloofTip = false; tip('Mooi. Je beeld blijft vandaag staan voor andere spelers.', 3200); } }
+    if (e.soort === 'veer') vorder('veer', 1);
+    if (e.soort === 'versteen') { e.blok.stijl = st.stijl; if (p.y - 1.7 - sim.lava < 2.5 && sim.t - nipT > 2) { nipT = sim.t; teller('nipper', 1); } traag = 0.07; schud = 0.22; plet = -0.3; wereld.strooi(p.x, p.y - 0.6, p.z, 22, STEENK, { vy: 4, spreid: 4.5, maat: 0.22 }); vorder('versteen', 1); navigator.vibrate?.(18); if (kloofTip) { st.geleerd = 3; kloofTip = false; tip('Mooi. Je beeld blijft vandaag staan voor andere spelers.', 3200); } }
     if (e.soort === 'munt') { wereld.strooi(e.m.x, e.m.y, e.m.z, 4, [0xffc93c, 0xfff0a8], { vy: 3, spreid: 2, maat: 0.12, leven: 0.4 }); vorder('munten', e.n); }
     if (e.soort === 'kristal') { wereld.strooi(p.x, p.y + 1, p.z, 10, [0x54f0ff, 0xffffff], { spreid: 3, maat: 0.14 }); vorder('kristal', 1); }
     if (e.soort === 'beeld') { vorder('vreemd', 1); tip(`Beeld van ${e.blok.naam}`, 1400); }
@@ -183,15 +198,24 @@ function verwerk() {
 function sterf() {
   stand = 'klaar'; doodT = echt; schud = 0.6; ik.visible = false; tip(''); geluid.muziekAan(false); navigator.vibrate?.([40, 40, 80]);
   wereld.strooi(sim.p.x, sim.p.y + 0.6, sim.p.z, 45, [0xff5a2b, 0xffb02e, UITERLIJK[st.skin].huid, UITERLIJK[st.skin].romp], { vy: 11, spreid: 6, leven: 1.3, maat: 0.3 });
-  st.munten += sim.munten; const dm = Math.round(sim.hoogte * 10); if (!isS()) vorder('hoogte', Math.floor(sim.hoogte), true); vorder('klim', sim.hoogte);
-  const rk = isS() ? 'recordS' : 'record', eersteKeer = !st[rk], rec = dm > st[rk]; if (rec) st[rk] = dm; bewaar();
-  laatsteRun = { spel, dag: data.dag, dm, ms: Math.round(sim.t * 1000), kleur: st.skin, pad: pad.slice(0, 12000), beelden: sim.eigen.map(b => [b.x, b.y - 1.7, b.z].map(v => Math.round(v * 10))), modus, rec: rec && !eersteKeer };
+  st.munten += sim.munten; const dm = Math.round(sim.hoogte * 10); if (modus !== 'uitd') vorder(isS() ? 'hoogteS' : 'hoogte', Math.floor(sim.hoogte), true); if (isS() && !sim.gebruikt && modus !== 'uitd') teller('eerlijk', Math.floor(sim.hoogte)); vorder('klim', sim.hoogte);
+  const rk = isS() ? 'recordS' : 'record', eersteKeer = !st[rk], rec = modus !== 'uitd' && dm > st[rk]; if (rec) st[rk] = dm; bewaar();
+  laatsteRun = { spel, dag: data.dag, dm, ms: Math.round(sim.t * 1000), kleur: st.skin, pad: pad.slice(0, 12000), beelden: sim.eigen.map(b => [...[b.x, b.y - 1.7, b.z].map(v => Math.round(v * 10)), st.stijl]), modus, rec: rec && !eersteKeer };
+  if (modus === 'uitd') {
+    const w = uitd.meet === 'munten' ? sim.munten : Math.floor(sim.hoogte), n = sterrenVoor(uitd, w), had = st.sterren[uitd.id] || 0;
+    laatsteRun.uitd = { u: uitd, w, n, had };
+    if (n > had) { st.sterren[uitd.id] = n; st.munten += (n - had) * 30; vorder('ster', n - had); teller('sterren', telSterren(st.sterren)); }
+    bewaar();
+  }
   setTimeout(() => klaar(laatsteRun), 750);
 }
 async function klaar(run) {
   if (stand !== 'klaar' || run !== laatsteRun) return;
   $('#ktitel').textContent = run.modus !== 'dag' ? 'Oefentoren' : run.rec ? 'Je hoogste ooit' : 'De lava had je';
   $('#kscore b').textContent = m1(run.dm); $('#krivaal').textContent = run.modus === 'dag' ? rivaal(run.dm) : `Je pakte ${sim.munten} munten.`;
+  $('#kprest').replaceChildren(...nieuwePrest.map(p => { const li = document.createElement('li'); li.textContent = `${p.titel}: ${beloning(p)}`; return li; }));
+  if (run.uitd) { const { u, w, n, had } = run.uitd, volg = u.doelen[n]; $('#ktitel').textContent = u.titel; if (u.meet === 'munten') $('#kscore b').textContent = w; $('#krivaal').replaceChildren(sterren(n), document.createElement('br'), (volg ? `Nog ${volg - w} ${u.meet === 'munten' ? 'munten' : 'm'} voor de volgende ster.` : 'Alle drie de sterren gehaald.') + (n > had ? ` Je verdient ${(n - had) * 30} munten.` : '')); }
+  $('#kscore span').textContent = run.uitd?.u.meet === 'munten' ? 'munten' : 'meter'; $('#kopdr').hidden = !!run.uitd;
   toonOpdr($('#kopdr')); $('#naamform').hidden = !(run.modus === 'dag' && !st.naam && run.dm >= 5); $('#deel').hidden = run.modus !== 'dag'; $('#klaar').hidden = false;
   if (run.modus === 'dag' && st.naam) stuur(run);
 }
@@ -227,21 +251,44 @@ $('#naamform').onsubmit = e => { e.preventDefault(); const n = $('#naam').value.
 $('#deel').onclick = async () => { const t = `Ik haalde ${m1(laatsteRun.dm)} m in ${SPELLEN[spel].titel}. Kom jij hoger?`, url = location.origin; try { if (navigator.share) await navigator.share({ title: 'Versteen', text: t, url }); else { await navigator.clipboard.writeText(`${t} ${url}`); $('#deel').textContent = 'Gekopieerd'; setTimeout(() => { $('#deel').textContent = 'Daag iemand uit'; }, 1600); } } catch {} };
 const gknop = () => { $('#geluid').textContent = st.geluid ? 'Geluid aan' : 'Geluid uit'; $('#geluid').setAttribute('aria-pressed', st.geluid); geluid.zet(st.geluid); }; gknop();
 $('#geluid').onclick = () => { st.geluid = !st.geluid; bewaar(); gknop(); };
-document.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => { const d = $('#' + b.dataset.open); if (d.id === 'lijst') { $('#lijsttitel').textContent = SPELLEN[spel].titel + ' vandaag'; ranglijst(); } if (d.id === 'winkel') winkel(); if (d.id === 'opdrachten') toonOpdr($('#opdrlijst')); d.showModal(); }; });
+document.querySelectorAll('[data-open]').forEach(b => { b.onclick = () => { const d = $('#' + b.dataset.open); if (d.id === 'lijst') { $('#lijsttitel').textContent = SPELLEN[spel].titel + ' vandaag'; ranglijst(); } if (d.id === 'winkel') winkel(); if (d.id === 'uitdagingen') toonUitd(); if (d.id === 'prestaties') toonPrest(); if (d.id === 'opdrachten') toonOpdr($('#opdrlijst')); d.showModal(); }; });
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-dicht]')) d.close(); }));
 async function ranglijst() {
   const vul = () => { const ol = $('#ranglijst'); if (!data.lijst.length) { ol.innerHTML = '<li class="niks"></li>'; ol.firstChild.textContent = data.los ? 'De ranglijst is nu niet bereikbaar.' : 'Nog niemand vandaag. Speel een ronde en je staat bovenaan.'; return; }
     ol.replaceChildren(...data.lijst.map((r, i) => { const li = document.createElement('li'); li.className = r.ik ? 'ik' : ''; for (const t of [i + 1, r.naam, m1(r.dm) + ' m']) { const s = document.createElement('span'); s.textContent = t; li.append(s); } return li; })); };
   vul(); await haalDag(); vul();
 }
-let portretten;
+function sterren(n) { const s = document.createElement('span'); s.className = 'sterren'; s.setAttribute('role', 'img'); s.setAttribute('aria-label', `${n} van 3 sterren`); for (let i = 0; i < 3; i++) { const e = document.createElement('i'); if (i < n) e.className = 'vol'; s.append(e); } return s; }
+const maak = (t, tekst) => { const e = document.createElement(t); e.textContent = tekst; return e; };
+function toonUitd() {
+  const tot = telSterren(st.sterren); $('#sterstand').textContent = `Je hebt ${tot} van de ${UITDAGINGEN.length * 3} sterren. Elke nieuwe ster is 30 munten waard.`;
+  $('#uitdlijst').replaceChildren(...UITDAGINGEN.map(u => { const b = document.createElement('button'), dicht = tot < u.nodig; b.disabled = dicht;
+    b.append(maak('b', u.titel), sterren(st.sterren[u.id] || 0), maak('small', dicht ? `Open bij ${u.nodig} sterren` : `${SPELLEN[u.spel].titel}. ${u.tekst} Sterren bij ${u.doelen.join(', ')} ${u.meet === 'munten' ? 'munten' : 'm'}.`));
+    b.onclick = () => { $('#uitdagingen').close(); kies(u.spel); uitd = u; speel('uitd'); }; return b; }));
+}
+function toonPrest() {
+  $('#preststand').textContent = `${st.prest.length} van ${PRESTATIES.length} gehaald`;
+  const af = p => st.prest.includes(p.id), deel = p => Math.min(1, (st.tellers[p.teller] || 0) / p.doel);
+  $('#prestlijst').replaceChildren(...[...PRESTATIES].sort((a, b) => af(a) - af(b) || deel(b) - deel(a)).map(p => { const li = document.createElement('li'), balk = document.createElement('div'), i = document.createElement('i'); li.className = af(p) ? 'af' : ''; balk.className = 'balk'; i.style.width = (af(p) ? 100 : deel(p) * 100) + '%'; balk.append(i);
+    li.append(maak('b', p.titel), maak('span', af(p) ? '' : `${Math.floor(st.tellers[p.teller] || 0).toLocaleString('nl')}/${p.doel.toLocaleString('nl')}`), maak('span', `${p.tekst}. Beloning: ${beloning(p)}.`), balk); return li; }));
+}
+let portretten, tab = 'skin';
+document.querySelectorAll('[data-tab]').forEach(b => { b.onclick = () => { tab = b.dataset.tab; winkel(); }; });
+const KAST = { skin: [UITERLIJK, 'skins', 'skin'], spoor: [SPOREN, 'sporen', 'spoor'], beeld: [BEELDEN, 'stijlen', 'stijl'] };
 function winkel() {
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === tab)); const [lijst, bezit, aan] = KAST[tab];
   if (!portretten) { // teken elk poppetje één keer
     const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setSize(220, 220); const s = new THREE.Scene(), c = new THREE.PerspectiveCamera(30, 1, 0.1, 20); c.position.set(1.7, 1.7, 4.1); c.lookAt(0, 0.98, 0); s.add(new THREE.HemisphereLight(0xffffff, 0x99a5b0, 2.2)); const z = new THREE.DirectionalLight(0xffffff, 2); z.position.set(2, 3, 3); s.add(z);
     portretten = UITERLIJK.map((_, i) => { const f = figuur(i); s.add(f); r.render(s, c); s.remove(f); return r.domElement.toDataURL(); }); r.dispose(); r.forceContextLoss();
   }
-  $('#skins').replaceChildren(...UITERLIJK.map((u, i) => { const heb = st.skins.includes(i), b = document.createElement('button'), img = new Image(), t = document.createElement('span'); img.src = portretten[i]; img.alt = ''; t.textContent = st.skin === i ? 'Aan' : heb ? 'Aantrekken' : st.munten >= u.prijs ? `Koop voor ${u.prijs}` : `Nog ${u.prijs - st.munten} munten`; b.append(img, u.naam, t); b.setAttribute('aria-pressed', st.skin === i);
-    b.onclick = () => { if (!heb) { if (st.munten < u.prijs) return fx.leeg(); st.munten -= u.prijs; st.skins.push(i); fx.record(); } st.skin = i; bewaar(); kleed(); winkel(); dagregel(); }; return b; }));
+  $('#skins').replaceChildren(...lijst.map((u, i) => {
+    const heb = st[bezit].includes(i), b = document.createElement('button'), t = document.createElement('span'), via = !heb && u.prijs === undefined && PRESTATIES.find(p => p.geeft?.[0] === tab && p.geeft[1] === i);
+    let plaat; if (tab === 'skin') { plaat = new Image(); plaat.src = portretten[i]; plaat.alt = ''; } else { plaat = document.createElement('div'); plaat.className = 'staal'; for (const k of u.k || []) { const v = document.createElement('i'); v.style.background = '#' + k.toString(16).padStart(6, '0'); plaat.append(v); } }
+    t.textContent = st[aan] === i ? 'Aan' : heb ? 'Aantrekken' : via ? `Via prestatie ${via.titel}` : st.munten >= u.prijs ? `Koop voor ${u.prijs}` : `Nog ${u.prijs - st.munten} munten`;
+    b.append(plaat, u.naam, t); b.setAttribute('aria-pressed', st[aan] === i); b.disabled = !!via;
+    b.onclick = () => { if (!heb) { if (st.munten < u.prijs) return fx.leeg(); st.munten -= u.prijs; st[bezit].push(i); fx.record(); if (tab === 'skin') teller('skins', st.skins.length); } st[aan] = i; bewaar(); if (tab === 'skin') kleed(); winkel(); dagregel(); };
+    return b;
+  }));
 }
 
 /* ---------- installeren ---------- */
@@ -289,6 +336,8 @@ function beeld(nu) {
     if (stand === 'spel') { hud(); geluid.maat(Math.max(0, 1 - (p.y - sim.lava) / 18)); }
   } else if (stand === 'klaar') sim.lava += dt * 0.6;
 
+  // spoor achter het poppetje
+  if (stand === 'spel' && st.spoor && sim.begonnen && (spoorT -= dt) < 0 && Math.hypot(p.vx, p.vy, p.vz) > 4) { spoorT = 0.05; wereld.strooi(p.x, p.y + 0.4, p.z, 1, SPOREN[st.spoor].k, { vy: 0.6, spreid: 0.7, g: 1.5, leven: 0.8, maat: 0.2 }); }
   // poppetje
   const v = Math.hypot(p.vx, p.vz); fase += dt * v * 1.9; plet += (0 - plet) * Math.min(1, dt * 14);
   ik.position.set(p.x, p.y, p.z); let dr = p.kijk - ik.rotation.y; dr = Math.atan2(Math.sin(dr), Math.cos(dr)); ik.rotation.y += dr * Math.min(1, dt * 16);
@@ -307,7 +356,7 @@ function beeld(nu) {
   } else {
     const st_ = isS(), h = Math.atan2(p.z, p.x); let dh = h - camH; dh = Math.atan2(Math.sin(dh), Math.cos(dh)); camH += dh * Math.min(1, dt * 5);
     if (![...vingers.values()].some(q => q.soort === 'kijk')) yaw += (0 - yaw) * Math.min(1, dt * 1.2);
-    const doelY = st_ ? sim.top - 1.5 : p.y; camY += (doelY - camY) * Math.min(1, dt * (Math.abs(doelY - camY) > 5 ? 9 : 5));
+    const doelY = st_ ? Math.max(sim.hoogte + 2.5, p.y - 1) : p.y; camY += (doelY - camY) * Math.min(1, dt * (Math.abs(doelY - camY) > 5 ? 9 : 5));
     const a = camH - 0.72 + yaw, R = cam.aspect < 1 ? 20 : 18.5; schud = Math.max(0, schud - dt); const s = rustig ? 0 : schud * 0.7;
     cam.position.set(Math.cos(a) * R + (Math.random() - 0.5) * s, Math.max(sim.lava + 1.5, camY + 6.2) + (Math.random() - 0.5) * s, Math.sin(a) * R + (Math.random() - 0.5) * s);
     const vh = camH + 0.12; kijk.set(Math.cos(vh) * 9.6, camY + 1.7, Math.sin(vh) * 9.6);
@@ -320,7 +369,7 @@ function beeld(nu) {
   renderer.render(scene, cam);
 }
 
-function leegDag() { return { dag: lokaal(), zaad: +lokaal().replaceAll('-', ''), lijst: [], geesten: [], beelden: [], ik: null }; }
+function leegDag() { return { dag: lokaal(), seed: +lokaal().replaceAll('-', ''), lijst: [], geesten: [], beelden: [], ik: null }; }
 data = leegDag(); nieuw('dag'); $('#menumunt').textContent = st.munten;
 renderer.setAnimationLoop(beeld);
 document.fonts?.load('700 44px Rubik');

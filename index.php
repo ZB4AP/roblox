@@ -28,6 +28,7 @@ $v = fn(string $p) => "$p?v=" . filemtime(__DIR__ . '/' . $p);
 "sim":"./<?= $v('js/sim.js') ?>",
 "figuur":"./<?= $v('js/figuur.js') ?>",
 "wereld":"./<?= $v('js/wereld.js') ?>",
+"doelen":"./<?= $v('js/doelen.js') ?>",
 "stuiter":"./<?= $v('js/stuiter.js') ?>",
 "geluid":"./<?= $v('js/geluid.js') ?>"}}</script>
 </head>
@@ -43,6 +44,7 @@ $v = fn(string $p) => "$p?v=" . filemtime(__DIR__ . '/' . $p);
   <div id="tip"></div>
   <div id="flits"></div>
 </div>
+<div id="toast" role="status"></div>
 <div id="touch">
   <div id="stick"><i></i></div>
   <button id="kversteen" aria-label="Versteen"><span id="ladingen"><i></i><i></i><i></i></span>Versteen</button>
@@ -57,7 +59,7 @@ $v = fn(string $p) => "$p?v=" . filemtime(__DIR__ . '/' . $p);
     <div id="kies" role="radiogroup" aria-label="Kies een game"><button role="radio" data-spel="versteen">Versteen<span>Klimmen en springen</span></button><button role="radio" data-spel="stuiter">Stuiter<span>Vanzelf omhoog, jij stuurt</span></button></div>
     <button class="groot" id="speel">Speel de dagtoren</button>
     <p id="dagregel"></p>
-    <nav><button class="vlak" data-open="lijst">Ranglijst</button><button class="vlak" data-open="winkel">Uiterlijk</button><button class="vlak" data-open="opdrachten">Opdrachten</button><button class="vlak" id="oefen">Oefenen</button></nav>
+    <nav><button class="vlak" data-open="lijst">Ranglijst</button><button class="vlak" data-open="uitdagingen">Uitdagingen</button><button class="vlak" data-open="winkel">Uiterlijk</button><button class="vlak" data-open="prestaties">Prestaties</button><button class="vlak" data-open="opdrachten">Opdrachten</button><button class="vlak" id="oefen">Oefenen</button></nav>
   </section>
 </main>
 
@@ -66,6 +68,7 @@ $v = fn(string $p) => "$p?v=" . filemtime(__DIR__ . '/' . $p);
     <h2 id="ktitel"></h2>
     <div id="kscore"><b></b><span>meter</span></div>
     <p id="krivaal"></p>
+    <ul id="kprest"></ul>
     <form id="naamform" hidden><label for="naam">Spelersnaam voor de ranglijst</label><div><input id="naam" maxlength="14" autocomplete="off" placeholder="Niet je echte naam"><button class="vlak">Opslaan</button></div></form>
     <ul id="kopdr"></ul>
     <button class="groot" id="weer">Nog een keer</button>
@@ -76,7 +79,9 @@ $v = fn(string $p) => "$p?v=" . filemtime(__DIR__ . '/' . $p);
 <section id="pauze" class="scherm" hidden><div class="paneel"><h2>Pauze</h2><button class="groot" id="verder">Speel verder</button><nav><button class="vlak" id="opgeven">Stop deze poging</button></nav></div></section>
 
 <dialog id="lijst"><div class="kop"><h2 id="lijsttitel">Ranglijst</h2><button class="vlak" data-dicht>Sluit</button></div><ol id="ranglijst"></ol></dialog>
-<dialog id="winkel"><div class="kop"><h2>Uiterlijk</h2><button class="vlak" data-dicht>Sluit</button></div><p class="klein">Munten verdien je door te spelen. Er is niets te koop met echt geld.</p><div id="skins"></div></dialog>
+<dialog id="winkel"><div class="kop"><h2>Uiterlijk</h2><button class="vlak" data-dicht>Sluit</button></div><p class="klein">Munten verdien je door te spelen. Er is niets te koop met echt geld.</p><div id="tabs" role="tablist"><button role="tab" data-tab="skin">Poppetje</button><button role="tab" data-tab="spoor">Spoor</button><button role="tab" data-tab="beeld">Beeld</button></div><div id="skins"></div></dialog>
+<dialog id="uitdagingen"><div class="kop"><h2>Uitdagingen</h2><button class="vlak" data-dicht>Sluit</button></div><p class="klein" id="sterstand"></p><div id="uitdlijst"></div></dialog>
+<dialog id="prestaties"><div class="kop"><h2>Prestaties</h2><button class="vlak" data-dicht>Sluit</button></div><p class="klein" id="preststand"></p><ul id="prestlijst"></ul></dialog>
 <dialog id="opdrachten"><div class="kop"><h2>Opdrachten van vandaag</h2><button class="vlak" data-dicht>Sluit</button></div><ul id="opdrlijst"></ul></dialog>
 <dialog id="ios"><div class="kop"><h2>Op je beginscherm</h2><button class="vlak" data-dicht>Sluit</button></div><ol class="stappen"><li>Tik in Safari op Deel, het vierkant met het pijltje omhoog.</li><li>Kies Zet op beginscherm.</li><li>Tik op Voeg toe.</li></ol></dialog>
 <noscript>Versteen heeft JavaScript nodig.</noscript>

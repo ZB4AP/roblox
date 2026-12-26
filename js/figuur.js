@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { BEELDEN } from 'doelen';
 const doos = new THREE.BoxGeometry(1, 1, 1);
 export const UITERLIJK = [
   { naam: 'Kei', prijs: 0, huid: 0xf0a868, romp: 0x7a3fa0, been: 0x3d2457 },
@@ -9,6 +10,11 @@ export const UITERLIJK = [
   { naam: 'Lavakind', prijs: 480, huid: 0x3a2326, romp: 0xff5a2b, been: 0x261517, op: 'vlam' },
   { naam: 'Spook', prijs: 700, huid: 0xf4f0ff, romp: 0xa58bff, been: 0x5b46a8, op: 'halo' },
   { naam: 'Goudklomp', prijs: 1200, huid: 0xffdf6b, romp: 0xd99a00, been: 0x8a5a00, op: 'kroon' },
+  // vrij te spelen met een prestatie
+  { naam: 'Graniet', huid: 0xb9c2ca, romp: 0x5d6974, been: 0x3c454d, op: 'antenne' },
+  { naam: 'Wolkenkind', huid: 0xffffff, romp: 0x9ad4ff, been: 0x5f9fd6, op: 'halo' },
+  { naam: 'Kikker', huid: 0x6fdc6a, romp: 0xf2e35c, been: 0x2f8f4a, op: 'ogen' },
+  { naam: 'Sterrenvorst', huid: 0x2b2358, romp: 0xffd34d, been: 0x181236, op: 'kroon' },
 ];
 const gezichten = {};
 function gezicht(kleur, steen) {
@@ -22,11 +28,11 @@ function gezicht(kleur, steen) {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.magFilter = THREE.NearestFilter;
   return gezichten[k] = t;
 }
-export function figuur(nr, { steen = false, geest = false } = {}) {
+export function figuur(nr, { steen = false, geest = false, stijl = 0 } = {}) {
   const u = UITERLIJK[nr] || UITERLIJK[0], g = new THREE.Group();
   const opt = geest ? { transparent: true, opacity: 0.38, depthWrite: false } : {};
   const M = k => new THREE.MeshLambertMaterial({ color: k, ...opt });
-  const kl = steen ? { huid: 0x9aa5ae, romp: 0x86929c, been: 0x727d87 } : u;
+  const sk = (BEELDEN[stijl] || BEELDEN[0]).k, kl = steen ? { huid: sk[0], romp: sk[1], been: sk[2] } : u;
   const huid = M(kl.huid), romp = M(kl.romp), been = M(kl.been), acc = M(steen ? 0x86929c : 0xffffff);
   const deel = (m, x, y, z, w, h, d, ouder = g) => { const o = new THREE.Mesh(doos, m); o.position.set(x, y, z); o.scale.set(w, h, d); ouder.add(o); return o; };
   const scharnier = (x, y, m, w, h) => { const s = new THREE.Group(); s.position.set(x, y, 0); deel(m, 0, -h / 2, 0, w, h, w * 1.05, s); g.add(s); return s; };
@@ -45,6 +51,7 @@ export function figuur(nr, { steen = false, geest = false } = {}) {
     if (u.op === 'pet') { op(0xff5fa2, 0, 0.8, 0, 0.84, 0.18, 0.78); op(0xff5fa2, 0, 0.74, 0.5, 0.7, 0.07, 0.34); }
     if (u.op === 'vlam') { op(0xff5a2b, 0, 0.84, 0, 0.5, 0.22, 0.4); op(0xffa31a, 0.05, 1, 0, 0.3, 0.2, 0.26); op(0xffe45c, -0.03, 1.15, 0, 0.14, 0.16, 0.14); }
     if (u.op === 'halo') { for (const [x, z, w, d] of [[0, 0.3, 0.7, 0.1], [0, -0.3, 0.7, 0.1], [0.3, 0, 0.1, 0.5], [-0.3, 0, 0.1, 0.5]]) op(0xffe45c, x, 1.0, z, w, 0.08, d); }
+    if (u.op === 'ogen') for (const s of [-1, 1]) { op(0x6fdc6a, 0.24 * s, 0.84, 0.1, 0.26, 0.24, 0.26); op(0x14222e, 0.24 * s, 0.87, 0.24, 0.12, 0.12, 0.04); }
     if (u.op === 'kroon') { op(0xffb400, 0, 0.82, 0, 0.7, 0.18, 0.64); for (const x of [-0.28, 0, 0.28]) op(0xffb400, x, 0.98, 0.26, 0.13, 0.18, 0.1); op(0xe0446a, 0, 0.83, 0.33, 0.12, 0.1, 0.04); }
   }
   g.materialen = [huid, romp, been, acc];

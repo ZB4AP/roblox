@@ -6,6 +6,7 @@ Twee klimgames voor in de browser, op roblox.skln.nl: **Versteen** (zelf klimmen
 | --- | --- |
 | Opbouw van de toren, moeilijkheid | `js/level.js` |
 | Stuiter: toren en spelregels | `js/stuiter.js` |
+| Prestaties, uitdagingen, vrij te spelen | `js/doelen.js` |
 | Springen, verstenen, lava, munten | `js/sim.js` |
 | Zones, kleuren, blokken, effecten | `js/wereld.js` |
 | Poppetjes en prijzen | `js/figuur.js` |

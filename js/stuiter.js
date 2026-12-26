@@ -1,14 +1,15 @@
 // Stuiter: vanzelf springen, alleen links en rechts sturen, helemaal rond de toren.
 import { rng } from 'level';
-import { Sim, HB, HOOG, G, MAXSTEEN } from 'sim';
+import { aanpasser } from 'doelen';
+import { Sim, HB, HOOG, G } from 'sim';
 export const R = 10, HUP = 17, SUPER = 30, VAART = 9.5;
 
 export class StuiterLevel {
-  constructor(zaad) {
-    this.r = rng(zaad ^ 0x5bd1e995); this.blokken = []; this.munten = []; this.hoek = 0; this.y = 0;
+  constructor(seed, pas) {
+    this.pas = pas; this.r = rng(seed ^ 0x5bd1e995); this.blokken = []; this.munten = []; this.hoek = 0; this.y = 0;
     this.voeg({ x: R, y: 0, z: 0, hx: 3, hz: 3, soort: 'start', hoofd: true });
   }
-  voeg(b) { b.idx = this.blokken.length; b.h = b.h || 0.6; b.bx = b.x; b.by = b.y; b.bz = b.z; b.dx = b.dy = b.dz = 0; this.blokken.push(b); return b; }
+  voeg(b) { b.idx = this.blokken.length; b.h = b.h || 0.6; b.bx = b.x; b.by = b.y; b.bz = b.z; b.dx = b.dy = b.dz = 0; if (this.pas) this.pas(b); this.blokken.push(b); return b; }
   tot(y) { while (this.y < y) this.volgende(); }
   volgende() {
     const r = this.r, d = Math.min(1, this.y / 300), y = this.y + 2.1 + 0.95 * d + r() * 0.45;
@@ -36,7 +37,7 @@ export class StuiterLevel {
 }
 
 export class Stuiter extends Sim {
-  constructor(zaad, beelden, opties) { super(new StuiterLevel(zaad), beelden, opties); this.lava = -6; this.sinds = 0; this.top = 0; }
+  constructor(seed, beelden, opties = {}) { super(new StuiterLevel(seed, aanpasser(opties)), beelden, opties); this.lava = -6; this.sinds = 0; this.top = 0; }
   stap(dt, inv) {
     if (this.dood) return;
     const p = this.p, L = this.level;
@@ -51,7 +52,7 @@ export class Stuiter extends Sim {
 
     // sturen langs de toren
     p.verdoofd -= dt; const a = Math.atan2(p.z, p.x), tx = -Math.sin(a), tz = Math.cos(a);
-    const wens = p.verdoofd > 0 ? 0 : (inv.x * tx + inv.z * tz) * VAART, nu = p.va || 0, acc = 60 * dt;
+    const wens = p.verdoofd > 0 ? 0 : (inv.x * tx + inv.z * tz) * VAART + (this.o.wind || 0) * Math.sin(t * 0.55), nu = p.va || 0, acc = 60 * dt;
     p.va = Math.abs(wens - nu) < acc ? wens : nu + Math.sign(wens - nu) * acc;
     const na = a + p.va * dt / R; p.x = Math.cos(na) * R; p.z = Math.sin(na) * R; p.vx = tx * p.va; p.vz = tz * p.va;
     if (Math.abs(p.va) > 1) p.kijk = Math.atan2(p.vx, p.vz);
@@ -64,7 +65,7 @@ export class Stuiter extends Sim {
     }
     this.top = Math.max(this.top, p.y); this.pak();
     if (!this.zonderLava) {
-      this.lava = Math.max(this.lava + Math.min(1.6, 0.2 + t * 0.008) * dt, this.top - 11);
+      this.lava = Math.max(this.lava + Math.min(1.6, 0.2 + t * 0.008) * dt, this.hoogte - 8.5, this.top - 17); // nooit boven blokken waar je na een springkussen nog op kunt landen
       if (p.y < this.lava + 0.15) { this.dood = true; this.meld('dood'); }
     }
   }

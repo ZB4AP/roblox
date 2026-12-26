@@ -6,8 +6,10 @@ import { figuur } from 'figuur';
 export const ZONES = [
   { naam: 'De tuin', lucht: [0x3aa7e0, 0xbfeaf5], top: 0x7bd14f, lijf: 0x9a6a43, pilaar: 0xc9bfa8 },
   { naam: 'Het rif', lucht: [0x0f8f9e, 0xffc9a3], top: 0xff8f7a, lijf: 0xa8405e, pilaar: 0xe6cdb5 },
+  { naam: 'De honingraat', lucht: [0xe09a1f, 0xfff0b8], top: 0xffcf3f, lijf: 0xa85a12, pilaar: 0xe0a94a },
   { naam: 'De ijswand', lucht: [0x5b8fd8, 0xe8f6ff], top: 0xf4fcff, lijf: 0x6fb0db, pilaar: 0xa9cbe6 },
   { naam: 'De avondmarkt', lucht: [0x3b2a7a, 0xff9e6b], top: 0xffc24a, lijf: 0x8a3f73, pilaar: 0x7a5a9a },
+  { naam: 'Het paddenstoelenbos', lucht: [0x12403f, 0x7fd0a8], top: 0xe8463c, lijf: 0xf3e6cf, pilaar: 0x4f7a5c },
   { naam: 'De neonmijn', lucht: [0x101a3d, 0x2b4d8f], top: 0x3df0c2, lijf: 0x2a3f7d, pilaar: 0x31406e },
   { naam: 'Boven de wolken', lucht: [0x05060f, 0x3d2c66], top: 0xe7ddff, lijf: 0x6b5aa8, pilaar: 0x4a3f75 },
 ];
@@ -78,7 +80,7 @@ export class Wereld {
   maakBlok(b) {
     const g = new THREE.Group();
     if (b.soort === 'eigen' || b.soort === 'beeld') {
-      const f = figuur(0, { steen: true }); f.scale.y = 1; f.rotation.y = b.kijk ?? Math.atan2(-b.z, b.x); f.position.y = -b.h; g.add(f);
+      const f = figuur(0, { steen: true, stijl: b.stijl || 0 }); f.scale.y = 1; f.rotation.y = b.kijk ?? Math.atan2(-b.z, b.x); f.position.y = -b.h; g.add(f);
       f.armen.forEach(a => { a.rotation.x = -2.9; });
       if (b.naam) { const l = label(b.naam, { groot: 0.42, kleur: '#dfe9f0' }); l.position.y = 0.45; g.add(l); }
       return g;
@@ -131,6 +133,8 @@ export class Wereld {
     const f = Math.max(0, (y + 2) / 50), i = Math.min(ZONES.length - 1, Math.floor(f)), j = Math.min(ZONES.length - 1, i + 1), k = Math.max(0, Math.min(1, (f - i - 0.82) / 0.18));
     const A = this.lucht.material.uniforms.a.value, B = this.lucht.material.uniforms.b.value;
     A.set(ZONES[i].lucht[0]).lerp(kleurtje.set(ZONES[j].lucht[0]), k); B.set(ZONES[i].lucht[1]).lerp(kleurtje.set(ZONES[j].lucht[1]), k);
+    if (this.nacht) { A.set(0x04060d); B.set(0x0b1226); }
+    this.scene.fog.near = this.nacht ? 15 : 32; this.scene.fog.far = this.nacht ? 25 : 95; this.hemi.intensity = this.nacht ? 0.9 : 1.5; this.zon.intensity = this.nacht ? 0.8 : 2.1;
     this.scene.fog.color.copy(B); this.lavaU.f.value.copy(B).lerp(kleurtje.set(0xff5a2b), 0.35);
     this.lucht.position.copy(cam.position); this.lava.position.y = lavaY; this.lavaU.t.value = echt;
     const dicht = Math.max(0, 1 - (y - lavaY) / 16); this.hemi.groundColor.set(0x8a7a78).lerp(kleurtje.set(0xff6a20), 0.25 + 0.75 * dicht);

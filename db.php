@@ -30,5 +30,8 @@ function db(): PDO
         x INTEGER NOT NULL, y INTEGER NOT NULL, z INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS beeld_dag ON beeld (dag, id);
       CREATE TABLE IF NOT EXISTS rem (wie TEXT NOT NULL, minuut INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (wie, minuut));');
+    if (!in_array('stijl', array_column($pdo->query('PRAGMA table_info(beeld)')->fetchAll(), 'name'), true)) {
+        try { $pdo->exec('ALTER TABLE beeld ADD COLUMN stijl INTEGER NOT NULL DEFAULT 0'); } catch (PDOException) { /* ander verzoek was net eerder */ }
+    }
     return $pdo;
 }
