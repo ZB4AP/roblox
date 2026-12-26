@@ -96,10 +96,10 @@ Doelen.OPDRACHTEN = {
 -- Te koop met Robux. Alleen uiterlijk en munten, nooit hoogte of extra kansen.
 -- Maak de producten op create.roblox.com (Monetization, Developer Products) en zet de nummers hier. 0 = niet te koop.
 Doelen.ROBUX = {
-	{ id = 0, naam = "Zakje munten", tekst = "300 munten", munten = 300 },
-	{ id = 0, naam = "Kist munten", tekst = "1.000 munten", munten = 1000 },
-	{ id = 0, naam = "Schatkamer", tekst = "3.000 munten", munten = 3000 },
-	{ id = 0, naam = "Kristalpakket", tekst = "Kristalkroon, kristalspoor en kristallen beelden", munten = 0, geeft = { { soort = "hoed", nr = 12 }, { soort = "spoor", nr = 7 }, { soort = "beeld", nr = 6 } } },
+	{ id = 3753040390, naam = "Zakje munten", tekst = "300 munten", munten = 300 },
+	{ id = 3753040471, naam = "Kist munten", tekst = "1.000 munten", munten = 1000 },
+	{ id = 3753040477, naam = "Schatkamer", tekst = "3.000 munten", munten = 3000 },
+	{ id = 3753040485, naam = "Kristalpakket", tekst = "Kristalkroon, kristalspoor en kristallen beelden", munten = 0, geeft = { { soort = "hoed", nr = 12 }, { soort = "spoor", nr = 7 }, { soort = "beeld", nr = 6 } } },
 } :: { Aanbod }
 function Doelen.aanbod(id: number): Aanbod?
 	if id <= 0 then return nil end
