@@ -1,0 +1,7 @@
+Options -Indexes
+DirectoryIndex index.php
+AddType text/javascript .js
+<FilesMatch "^\.|^db\.php$|\.(md|sqlite|sqlite-wal|sqlite-shm)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 ^/(data|test)/
