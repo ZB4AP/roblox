@@ -5,4 +5,4 @@ AddType application/manifest+json .webmanifest
 <FilesMatch "^\.|^db\.php$|\.(md|sqlite|sqlite-wal|sqlite-shm)$">
   Require all denied
 </FilesMatch>
-RedirectMatch 404 ^/(data|test)/
+RedirectMatch 404 ^/(data|test|roblox-studio)/

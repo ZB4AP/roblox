@@ -83,3 +83,13 @@ dialog::backdrop{background:#14222e99}
 @media (min-width:900px){.scherm#menu{padding:28px 48px 52px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}#flits.aan{animation-duration:1.7s!important}}
 .knoppen{display:flex;gap:10px}.stappen{padding-left:1.3em;display:grid;gap:10px;font-size:17px}
+
+/* Kiezen tussen de twee games */
+#kies{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+#kies button{padding:10px 12px;border-radius:6px;background:#14222ecc;color:#fff;font-weight:800;font-size:18px;text-align:left;border:3px solid transparent}
+#kies span{display:block;font-weight:500;font-size:13px;line-height:1.25}
+#kies button[aria-checked=true]{background:#fff;color:var(--inkt);border-color:var(--zon)}
+.stuiter #kspring{display:none}
+.stuiter #kversteen{right:calc(20px + env(safe-area-inset-right));bottom:calc(34px + env(safe-area-inset-bottom))}
+@media (hover:hover) and (pointer:fine){.stuiter #kversteen{right:auto;bottom:24px}}
+@media (max-height:480px){#kies{margin-bottom:10px}#kies span{display:none}#kies button{padding:5px 12px;font-size:16px}#uitleg{display:none}h1{margin-bottom:10px}}

@@ -46,17 +46,19 @@ function lijst(PDO $db, string $dag, string $speler): array
 try {
     $db = db();
     $dag = date('Y-m-d');
+    $spel = ($_GET['spel'] ?? '') === 'stuiter' ? 'stuiter' : 'versteen';
+    $vak = $dag . ($spel === 'stuiter' ? 's' : ''); // elke game een eigen ranglijst per dag
     $actie = $_GET['a'] ?? '';
     $sleutel = $_SERVER['HTTP_X_SPELER'] ?? '';
     $speler = preg_match('/^[a-f0-9]{32}$/', $sleutel) ? hash('sha256', $sleutel) : '';
 
     if ($actie === 'dag') {
         $q = $db->prepare('SELECT naam, kleur, dm, pad FROM run WHERE dag=? AND speler<>? AND pad IS NOT NULL ORDER BY dm DESC, ms LIMIT 4');
-        $q->execute([$dag, $speler]);
+        $q->execute([$vak, $speler]);
         $geesten = array_map(fn($r) => ['naam' => $r['naam'], 'kleur' => $r['kleur'], 'dm' => $r['dm'], 'pad' => json_decode($r['pad'])], $q->fetchAll());
         // Beelden: nieuwste eerst, met wat afstand ertussen
         $q = $db->prepare('SELECT naam, x, y, z FROM beeld WHERE dag=? ORDER BY id DESC LIMIT 500');
-        $q->execute([$dag]);
+        $q->execute([$vak]);
         $beelden = [];
         foreach ($q as $b) {
             foreach ($beelden as $a) {
@@ -65,7 +67,7 @@ try {
             $beelden[] = $b;
             if (count($beelden) >= 50) break;
         }
-        uit(['dag' => $dag, 'zaad' => (int) date('Ymd'), 'lijst' => lijst($db, $dag, $speler), 'ik' => rang($db, $dag, $speler), 'geesten' => $geesten, 'beelden' => $beelden]);
+        uit(['dag' => $dag, 'zaad' => (int) date('Ymd'), 'lijst' => lijst($db, $vak, $speler), 'ik' => rang($db, $vak, $speler), 'geesten' => $geesten, 'beelden' => $beelden]);
     }
 
     if ($actie === 'run' && $_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -87,7 +89,7 @@ try {
         $ms = getal($in['ms'] ?? null, 0, 7200000);
         $kleur = getal($in['kleur'] ?? 0, 0, 50);
         $naam = nette_naam($in['naam'] ?? '');
-        if ($dm > 200 + $ms / 1000 * 45) uit(['fout' => 'onmogelijk'], 422);
+        if ($dm > 200 + $ms / 1000 * ($spel === 'stuiter' ? 130 : 45)) uit(['fout' => 'onmogelijk'], 422);
 
         $pad = [];
         foreach (array_slice(is_array($in['pad'] ?? null) ? $in['pad'] : [], 0, 12000) as $v) $pad[] = getal($v, -100000, 100000);
@@ -97,14 +99,14 @@ try {
         $db->prepare('INSERT INTO run (dag,speler,naam,dm,ms,kleur,pad,om) VALUES (?,?,?,?,?,?,?,?)
             ON CONFLICT(dag,speler) DO UPDATE SET naam=excluded.naam, dm=excluded.dm, ms=excluded.ms, kleur=excluded.kleur, pad=excluded.pad, om=excluded.om
             WHERE excluded.dm > run.dm OR (excluded.dm = run.dm AND excluded.ms < run.ms)')
-            ->execute([$dag, $speler, $naam, $dm, $ms, $kleur, $pad ? json_encode($pad) : null, time()]);
+            ->execute([$vak, $speler, $naam, $dm, $ms, $kleur, $pad ? json_encode($pad) : null, time()]);
         $q = $db->prepare('INSERT INTO beeld (dag,speler,naam,x,y,z) VALUES (?,?,?,?,?,?)');
         foreach (array_slice(is_array($in['beelden'] ?? null) ? $in['beelden'] : [], -6) as $b) {
             if (!is_array($b) || count($b) !== 3) continue;
             [$x, $y, $z] = [getal($b[0] ?? null, -200, 200), getal($b[1] ?? null, 0, 100000), getal($b[2] ?? null, -200, 200)];
             $r = hypot($x, $z);
             if ($r < 62 || $r > 180 || $y < 60 || $y > $dm + 150) continue;
-            $q->execute([$dag, $speler, $naam, $x, $y, $z]);
+            $q->execute([$vak, $speler, $naam, $x, $y, $z]);
         }
         $db->commit();
         if (random_int(1, 50) === 1) {
@@ -113,7 +115,7 @@ try {
             $db->prepare('DELETE FROM beeld WHERE dag<?')->execute([$oud]);
             $db->prepare('DELETE FROM rem WHERE minuut<?')->execute([$min - 5]);
         }
-        uit(['ik' => rang($db, $dag, $speler), 'lijst' => lijst($db, $dag, $speler)]);
+        uit(['ik' => rang($db, $vak, $speler), 'lijst' => lijst($db, $vak, $speler)]);
     }
     uit(['fout' => 'onbekend'], 404);
 } catch (Throwable $e) {
