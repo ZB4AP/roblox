@@ -1,0 +1,16 @@
+{
+  "name": "Versteen",
+  "tree": {
+    "$className": "DataModel",
+    "Workspace": { "$className": "Workspace", "$properties": { "Gravity": 102, "FallenPartsDestroyHeight": -400, "StreamingEnabled": false },
+      "Start": { "$className": "SpawnLocation", "$properties": { "Anchored": true, "Size": [18, 1, 18], "Position": [30, -0.5, 0], "Transparency": 1, "Neutral": true, "Duration": 0, "TopSurface": "Smooth" } }
+    },
+    "Players": { "$className": "Players", "$properties": { "RespawnTime": 0.5 } },
+    "Lighting": { "$className": "Lighting", "$properties": { "Ambient": [0.45, 0.42, 0.45], "OutdoorAmbient": [0.55, 0.52, 0.55], "Brightness": 2.4, "ClockTime": 14, "GlobalShadows": true },
+      "Lucht": { "$className": "Atmosphere", "$properties": { "Density": 0.28, "Haze": 1.2, "Glare": 0, "Color": [0.75, 0.92, 0.96], "Decay": [0.95, 0.6, 0.45] } } },
+    "StarterPlayer": { "$className": "StarterPlayer", "$properties": { "EnableMouseLockOption": false, "CharacterWalkSpeed": 24, "CharacterUseJumpPower": true, "CharacterJumpPower": 39.6, "CameraMaxZoomDistance": 60, "CameraMinZoomDistance": 8 },
+      "StarterPlayerScripts": { "$className": "StarterPlayerScripts", "Versteen": { "$path": "src/client" } } },
+    "ReplicatedStorage": { "$className": "ReplicatedStorage", "Gedeeld": { "$path": "src/shared" } },
+    "ServerScriptService": { "$className": "ServerScriptService", "Versteen": { "$path": "src/server" } }
+  }
+}
