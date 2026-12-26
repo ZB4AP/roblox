@@ -15,6 +15,7 @@ Besturing: Versteen speelt met de gewone Roblox-besturing, **E**, **Shift** of d
 | --- | --- |
 | Toren (zelfde als op de website) | `src/shared/Toren.luau` |
 | Prestaties, uitdagingen, prijzen | `src/shared/Doelen.luau` |
+| Nederlands en Engels | `src/shared/Taal.luau` |
 | Controle tegen valsspelen | `src/shared/Run.luau` |
 | Opslag, ranglijst, beelden | `src/server/` |
 | Spel, wereld en schermen | `src/client/` |

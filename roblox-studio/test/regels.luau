@@ -43,4 +43,28 @@ assert(Doelen.koop(k, Doelen.ROBUX[1], "a") and not Doelen.koop(k, Doelen.ROBUX[
 assert(Doelen.koop(k, Doelen.ROBUX[4], "b") and k.heb.hoed["12"] and k.heb.spoor["7"] and k.heb.beeld["6"] and Doelen.heeftAl(k, Doelen.ROBUX[4]))
 assert(Doelen.aanbod(0) == nil)
 for _, a in Doelen.ROBUX do for _, g in a.geeft or {} do assert(Doelen.DINGEN[g.soort][g.nr + 1].robux) end end
+-- Engels: elke tekst moet een vertaling hebben, en Nederlands blijft Nederlands
+local Taal = haal("Taal")
+assert(Taal.t("Speel") == "Speel"); Taal.engels = true
+local zelfde = { Storm = true, ["Storm ★☆☆"] = true, Halo = true, Jade = true, Kilometer = true, Menu = true }
+local mist, aantal = {}, 0
+local function kijk(s) aantal += 1; local en = Taal.t(s); if en == s and not zelfde[s] then table.insert(mist, s) end
+	for _, w in { "munten", " en ", " van ", "Versteen", "Stuiter", "sterren", "keer", "vandaag", "Haal", "Klim " } do if string.find(en, w, 1, true) then table.insert(mist, s .. " => " .. en) end end end
+for _, x in Doelen.PRESTATIES do
+	local g = x.geeft; local extra = if g then " en " .. string.lower(Doelen.DINGEN[g.soort][g.nr + 1].naam) else ""
+	kijk(x.titel); kijk(`{x.tekst}. {x.munten} munten{extra}.`); kijk(`Prestatie gehaald: {x.munten} munten{extra}`); kijk(`Vrij te spelen met {x.titel}`)
+end
+for _, x in Doelen.UITDAGINGEN do kijk(x.titel .. " ★☆☆"); kijk(`{if x.spel == "stuiter" then "Stuiter" else "Versteen"}. {x.tekst} Sterren bij {table.concat(x.doelen, ", ")} {x.meet}.`); kijk(`Volgende ster bij {x.doelen[2]} {x.meet}. Je verdient 30 munten.`) end
+for _, l in Doelen.DINGEN do for _, x in l do kijk(x.naam) end end
+for _, x in Doelen.OPDRACHTEN do kijk(string.format(x.tekst, x.keus[1])) end
+for _, x in Doelen.ROBUX do kijk(x.naam); kijk(x.tekst); kijk(x.naam .. " is van jou.") end
+for _, x in { "12 munten   Sam op 40 m", "Lava 9 m onder je", "7 vaart", "Je beste van vandaag is 12.3 m. Je pakte 4 munten.", "Nog 2.1 m en je bent Sam voorbij. Je pakte 4 munten.", "Stuiter vandaag", "2 van 30 sterren", "3 van 24 gehaald", "4 sterren", "Je hebt 20 munten", "40 munten verdiend" } do kijk(x) end
+-- losse zinnen uit de client
+for _, f in { "src/client/init.client.luau", "src/client/Scherm.luau", "src/client/Wereld.luau" } do
+	for s in string.gmatch(fs.readFile(f), '"([A-Z][^"\n]- [^"\n]-)"') do if not string.find(s, "%%%%") and not string.find(s, "Ultimate") and not string.find(s, "^Versteen%w") then kijk(s) end end
+end
+for _, m in mist do print("  mist:", m) end
+print(aantal, "teksten gecontroleerd,", #mist, "zonder Engels")
+print(Taal.t("Haal 100 m in Versteen. 75 munten en vonken."), "|", Taal.t("1.000 munten"), "|", Taal.t("Nog 2.1 m en je bent Sam voorbij. Je pakte 4 munten."))
+assert(#mist == 0)
 print("alles goed")

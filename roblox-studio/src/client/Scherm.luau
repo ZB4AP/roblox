@@ -2,6 +2,9 @@
 -- Alle schermen: tijdens het klimmen, het menu, lijsten en het resultaat.
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
+local Taal = require(game:GetService("ReplicatedStorage"):WaitForChild("Gedeeld"):WaitForChild("Taal"))
+local T = Taal.t
+Taal.engels = string.sub(string.lower(Players.LocalPlayer.LocaleId), 1, 2) ~= "nl" -- de taal van je Roblox-account
 local Scherm = {}
 local INKT, WIT, ZON, STEEN = Color3.fromHex("14222e"), Color3.new(1, 1, 1), Color3.fromHex("ffc93c"), Color3.fromHex("e6ecf0")
 local KOP, TEKST = Enum.Font.LuckiestGuy, Enum.Font.GothamBold
@@ -19,14 +22,14 @@ local function kader(ouder: Instance, maat: UDim2, plek: UDim2, anker: Vector2?,
 end
 local function tekst(ouder: Instance, t: string, grootte: number, kleur: Color3, maat: UDim2, plek: UDim2, font: Enum.Font?, lijn: Enum.TextXAlignment?): TextLabel
 	local l = Instance.new("TextLabel")
-	l.BackgroundTransparency = 1; l.Text = t; l.TextSize = grootte; l.TextColor3 = kleur; l.Size = maat; l.Position = plek
+	l.BackgroundTransparency = 1; l.Text = T(t); l.TextSize = grootte; l.TextColor3 = kleur; l.Size = maat; l.Position = plek
 	l.Font = font or TEKST; l.TextXAlignment = lijn or Enum.TextXAlignment.Left; l.TextWrapped = true; l.Parent = ouder
 	return l
 end
 local function rand(l: TextLabel, dik: number) local s = Instance.new("UIStroke"); s.Thickness = dik; s.Color = INKT; s.Parent = l end
 local function knop(ouder: Instance, t: string, maat: UDim2, plek: UDim2, kleur: Color3, grootte: number, klik: () -> ()): TextButton
 	local b = Instance.new("TextButton")
-	b.Text = t; b.Size = maat; b.Position = plek; b.BackgroundColor3 = kleur; b.TextColor3 = INKT; b.TextSize = grootte; b.Font = TEKST; b.TextWrapped = true
+	b.Text = T(t); b.Size = maat; b.Position = plek; b.BackgroundColor3 = kleur; b.TextColor3 = INKT; b.TextSize = grootte; b.Font = TEKST; b.TextWrapped = true
 	b.BorderSizePixel = 0; b.AutoButtonColor = true; b.Parent = ouder
 	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 8); c.Parent = b
 	b.Activated:Connect(function() klik() end)
@@ -73,16 +76,16 @@ function Scherm.toast(kop: string, t: string)
 	if #rij > 1 then return end
 	task.spawn(function()
 		while rij[1] do
-			toastKop.Text = rij[1][1]; toastT.Text = rij[1][2]
+			toastKop.Text = T(rij[1][1]); toastT.Text = T(rij[1][2])
 			TweenService:Create(toast, TweenInfo.new(0.25), { Position = UDim2.new(0.5, 0, 0, 12) }):Play(); task.wait(2.5)
 			TweenService:Create(toast, TweenInfo.new(0.25), { Position = UDim2.new(0.5, 0, 0, -120) }):Play(); task.wait(0.3)
 			table.remove(rij, 1)
 		end
 	end)
 end
-function Scherm.tip(t: string?) tip.Visible = t ~= nil; if t then tip.Text = t end end
+function Scherm.tip(t: string?) tip.Visible = t ~= nil; if t then tip.Text = T(t) end end
 function Scherm.flits(t: string)
-	flits.Text = t; flits.TextTransparency = 0; flitsRand.Transparency = 0
+	flits.Text = T(t); flits.TextTransparency = 0; flitsRand.Transparency = 0
 	local d = TweenInfo.new(0.7, Enum.EasingStyle.Linear, Enum.EasingDirection.In, 0, false, 1)
 	TweenService:Create(flits, d, { TextTransparency = 1 }):Play(); TweenService:Create(flitsRand, d, { Transparency = 1 }):Play()
 end
@@ -90,11 +93,11 @@ Scherm.opVersteen = function() end
 function Scherm.hud(aan: boolean, h: number?, lava: number?, munten: number?, vaart: number?, steen: number?, rivaal: string?)
 	hud.Visible = aan
 	if not aan then rood.BackgroundTransparency = 1; return end
-	hoogte.Text = `{math.floor(h or 0)} m`; muntT.Text = `{munten or 0} munten` .. (if rivaal then `   {rivaal}` else "")
-	local l = math.max(0, math.floor((lava or 0) + 0.5)); lavaT.Text = `Lava {l} m onder je`
+	hoogte.Text = `{math.floor(h or 0)} m`; muntT.Text = T(`{munten or 0} munten` .. (if rivaal then `   {rivaal}` else ""))
+	local l = math.max(0, math.floor((lava or 0) + 0.5)); lavaT.Text = T(`Lava {l} m onder je`)
 	rood.BackgroundTransparency = math.clamp((l - 2) / 9, 0.35, 1)
 	local v = vaart or 0
-	vaartT.Text = if v > 2 then `{v} vaart` else ""
+	vaartT.Text = if v > 2 then T(`{v} vaart`) else ""
 	for i, k in ladingen do local vol = i <= (steen or 0); k.BackgroundColor3 = if vol then Color3.fromHex("54f0ff") else STEEN; k.BackgroundTransparency = if vol then 0 else 0.8 end
 end
 function Scherm.plaatsKnop(stuiter: boolean, tik: boolean)
@@ -126,7 +129,7 @@ end
 function Scherm.menu(aan: boolean, spel: string?)
 	menu.Visible = aan
 	if spel then
-		uitleg.Text = if spel == "stuiter" then "Je springt vanzelf. Stuur links en rechts rond de toren en mis geen blok." else "Klim voor de lava uit. Te ver? Verander in steen en spring van jezelf af."
+		uitleg.Text = T(if spel == "stuiter" then "Je springt vanzelf. Stuur links en rechts rond de toren en mis geen blok." else "Klim voor de lava uit. Te ver? Verander in steen en spring van jezelf af.")
 		for n, b in keus do b.BackgroundColor3 = if n == spel then WIT else INKT; b.TextColor3 = if n == spel then INKT else WIT end
 	end
 end
@@ -146,7 +149,7 @@ pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiTyp
 function Scherm.sluit() paneel.Visible = false; chat(true); Scherm.opSluit() end
 function Scherm.isOpen(): boolean return paneel.Visible end
 function Scherm.lijst(kop: string, rijen: { Rij }, houd: boolean?)
-	paneelTitel.Text = kop
+	paneelTitel.Text = T(kop)
 	for _, k in rol:GetChildren() do if k:IsA("GuiObject") then k:Destroy() end end
 	for i, r in rijen do
 		local hoog = if r.kop then 34 elseif r.tekst then (if r.deel then 74 else 62) else 42
@@ -179,7 +182,7 @@ knop(klaar, "Nog een keer", UDim2.new(1, -40, 0, 60), UDim2.fromOffset(20, 190),
 knop(klaar, "Menu", UDim2.new(1, -40, 0, 44), UDim2.fromOffset(20, 264), STEEN, 17, function() Scherm.opMenu() end)
 function Scherm.klaar(aan: boolean, kop: string?, score: string?, t: string?)
 	klaar.Visible = aan
-	if kop then kTitel.Text = kop; kScore.Text = score or ""; kTekst.Text = t or "" end
+	if kop then kTitel.Text = T(kop); kScore.Text = score or ""; kTekst.Text = T(t or "") end
 end
 meet()
 workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(meet)
