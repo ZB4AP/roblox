@@ -30,7 +30,7 @@ $v = fn(string $p) => "$p?v=" . filemtime(__DIR__ . '/' . $p);
 "wereld":"./<?= $v('js/wereld.js') ?>",
 "geluid":"./<?= $v('js/geluid.js') ?>"}}</script>
 </head>
-<body class="menu">
+<body class="menu" data-sw="<?= $v('sw.js') ?>">
 <canvas id="beeld" aria-label="Speelveld"></canvas>
 <div id="gloed" aria-hidden="true"></div>
 
@@ -49,7 +49,7 @@ $v = fn(string $p) => "$p?v=" . filemtime(__DIR__ . '/' . $p);
 </div>
 
 <main id="menu" class="scherm">
-  <header><div class="munt" id="menumunt">0</div><button class="vlak" id="geluid" aria-pressed="true">Geluid aan</button></header>
+  <header><div class="munt" id="menumunt">0</div><span class="knoppen"><button class="vlak" id="installeer" hidden>Installeer</button><button class="vlak" id="geluid" aria-pressed="true">Geluid aan</button></span></header>
   <section class="onder">
     <h1>Versteen</h1>
     <p id="uitleg">Klim voor de lava uit. Te ver om te springen? Verander in steen en spring van jezelf af.</p>
@@ -76,6 +76,7 @@ $v = fn(string $p) => "$p?v=" . filemtime(__DIR__ . '/' . $p);
 <dialog id="lijst"><div class="kop"><h2>Dagtoren van vandaag</h2><button class="vlak" data-dicht>Sluit</button></div><ol id="ranglijst"></ol></dialog>
 <dialog id="winkel"><div class="kop"><h2>Uiterlijk</h2><button class="vlak" data-dicht>Sluit</button></div><p class="klein">Munten verdien je door te spelen. Er is niets te koop met echt geld.</p><div id="skins"></div></dialog>
 <dialog id="opdrachten"><div class="kop"><h2>Opdrachten van vandaag</h2><button class="vlak" data-dicht>Sluit</button></div><ul id="opdrlijst"></ul></dialog>
+<dialog id="ios"><div class="kop"><h2>Op je beginscherm</h2><button class="vlak" data-dicht>Sluit</button></div><ol class="stappen"><li>Tik in Safari op Deel, het vierkant met het pijltje omhoog.</li><li>Kies Zet op beginscherm.</li><li>Tik op Voeg toe.</li></ol></dialog>
 <noscript>Versteen heeft JavaScript nodig.</noscript>
 <script type="module" src="<?= $v('js/spel.js') ?>"></script>
 </body>

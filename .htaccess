@@ -1,6 +1,7 @@
 Options -Indexes
 DirectoryIndex index.php
 AddType text/javascript .js
+AddType application/manifest+json .webmanifest
 <FilesMatch "^\.|^db\.php$|\.(md|sqlite|sqlite-wal|sqlite-shm)$">
   Require all denied
 </FilesMatch>

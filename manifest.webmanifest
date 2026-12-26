@@ -1,1 +1,11 @@
-{"name":"Versteen","short_name":"Versteen","start_url":"/","display":"fullscreen","background_color":"#14222e","theme_color":"#3aa7e0","icons":[{"src":"icoon.png","sizes":"512x512","type":"image/png"}]}
+{
+  "id": "/", "name": "Versteen", "short_name": "Versteen", "lang": "nl",
+  "description": "Klim elke dag een nieuwe toren op en blijf de lava voor.",
+  "start_url": "/", "scope": "/", "display": "fullscreen", "display_override": ["fullscreen", "standalone"],
+  "background_color": "#14222e", "theme_color": "#3aa7e0", "categories": ["games"],
+  "icons": [
+    {"src": "icoon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icoon.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icoon-masker.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

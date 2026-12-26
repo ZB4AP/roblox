@@ -11,7 +11,7 @@ const lokaal = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1
 const m1 = dm => (dm / 10).toFixed(1).replace('.', ',');
 
 /* ---------- opgeslagen voortgang ---------- */
-const st = { id: '', naam: '', munten: 0, skins: [0], skin: 0, record: 0, geluid: true, geleerd: 0, opdr: null };
+const st = { id: '', naam: '', munten: 0, skins: [0], skin: 0, record: 0, geluid: true, geleerd: 0, opdr: null, wacht: null };
 try { Object.assign(st, JSON.parse(localStorage.getItem('versteen') || '{}')); } catch {}
 if (!/^[a-f0-9]{32}$/.test(st.id)) st.id = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
 const bewaar = () => { try { localStorage.setItem('versteen', JSON.stringify(st)); } catch {} };
@@ -42,7 +42,14 @@ async function api(a, lijf) {
   const c = new AbortController(), to = setTimeout(() => c.abort(), 9000);
   try { const r = await fetch('api.php?a=' + a, { method: lijf ? 'POST' : 'GET', headers: { 'X-Speler': st.id, ...(lijf && { 'Content-Type': 'application/json' }) }, body: lijf && JSON.stringify(lijf), signal: c.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(to); }
 }
-async function haalDag() { try { data = await api('dag'); } catch { if (!data || data.dag !== lokaal()) data = { dag: lokaal(), zaad: +lokaal().replaceAll('-', ''), lijst: [], geesten: [], beelden: [], ik: null, los: true }; } dagregel(); }
+async function haalDag() { try { data = await api('dag'); await inhalen(); } catch { if (!data || data.dag !== lokaal()) data = { dag: lokaal(), zaad: +lokaal().replaceAll('-', ''), lijst: [], geesten: [], beelden: [], ik: null }; data.los = true; } dagregel(); }
+// score van een offline poging alsnog insturen, zolang het dezelfde dag is
+async function inhalen() {
+  const w = st.wacht; if (!w) return;
+  if (w.dag === data.dag) { try { const a = await api('run', { ...w, naam: st.naam }); data.lijst = a.lijst; data.ik = a.ik; } catch (e) { if (!/^4/.test(e.message)) return; } }
+  if (st.wacht === w) { st.wacht = null; bewaar(); }
+}
+addEventListener('online', () => haalDag());
 function dagregel() {
   const l = data.lijst, e = $('#dagregel');
   if (data.los) e.textContent = 'Geen verbinding met de ranglijst. Spelen kan wel.';
@@ -190,7 +197,9 @@ async function stuur(run) {
     if (run === laatsteRun) $('#krivaal').textContent = a.ik.plek === 1 && run.dm >= a.ik.dm ? 'Plek 1 van vandaag. Hou dat maar eens vast.' : `Plek ${a.ik.plek} vandaag. ${rivaal(run.dm)}`;
     api('dag').then(d => { data = d; }).catch(() => {});
   } catch (e) {
-    if (run === laatsteRun) $('#krivaal').textContent = e.message === '409' ? 'Er staat een nieuwe dagtoren klaar. Deze poging telt niet meer mee.' : 'Je score is niet opgeslagen: geen verbinding met de ranglijst.';
+    const { modus: _, rec, verstuurd, ...r } = run, weg = !/^\d+$/.test(e.message);
+    if (weg && (st.wacht?.dag !== r.dag || r.dm > st.wacht.dm)) { st.wacht = r; bewaar(); }
+    if (run === laatsteRun) $('#krivaal').textContent = weg ? 'Je bent offline. Deze score gaat de ranglijst op als je vandaag weer verbinding hebt.' : e.message === '409' ? 'Er staat een nieuwe dagtoren klaar. Deze poging telt niet meer mee.' : 'De ranglijst kon je score niet opslaan.';
     if (e.message === '409') haalDag();
   }
 }
@@ -223,6 +232,15 @@ function winkel() {
   $('#skins').replaceChildren(...UITERLIJK.map((u, i) => { const heb = st.skins.includes(i), b = document.createElement('button'), img = new Image(), t = document.createElement('span'); img.src = portretten[i]; img.alt = ''; t.textContent = st.skin === i ? 'Aan' : heb ? 'Aantrekken' : st.munten >= u.prijs ? `Koop voor ${u.prijs}` : `Nog ${u.prijs - st.munten} munten`; b.append(img, u.naam, t); b.setAttribute('aria-pressed', st.skin === i);
     b.onclick = () => { if (!heb) { if (st.munten < u.prijs) return fx.leeg(); st.munten -= u.prijs; st.skins.push(i); fx.record(); } st.skin = i; bewaar(); kleed(); winkel(); dagregel(); }; return b; }));
 }
+
+/* ---------- installeren ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register(body.dataset.sw, { scope: '/', updateViaCache: 'none' }).catch(() => {});
+const app = matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone, ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let vraag = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); vraag = e; $('#installeer').hidden = false; });
+addEventListener('appinstalled', () => { $('#installeer').hidden = true; });
+if (ios && !app) $('#installeer').hidden = false;
+$('#installeer').onclick = async () => { if (!vraag) return $('#ios').showModal(); vraag.prompt(); await vraag.userChoice; vraag = null; $('#installeer').hidden = true; };
 
 /* ---------- hud ---------- */
 let hudVast = {};
