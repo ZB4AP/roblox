@@ -3,6 +3,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local PhysicsService = game:GetService("PhysicsService")
 local BadgeService = game:GetService("BadgeService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local Gedeeld = ReplicatedStorage:WaitForChild("Gedeeld")
 local Doelen = require(Gedeeld.Doelen)
 local Run = require(Gedeeld.Run)
@@ -56,7 +57,7 @@ local function voeten(speler: Player, r: Run.Run): (number?, number, number)
 	local lijf = speler.Character
 	local romp = lijf and lijf:FindFirstChild("HumanoidRootPart")
 	if not romp or not romp:IsA("BasePart") then return nil, 0, 0 end
-	return Plek.meters(r.spel, r.uitd ~= nil, romp.Position - Vector3.new(0, Plek.HEUP, 0))
+	return Plek.meters(r.spel, r.uitd ~= nil, romp.Position - Vector3.new(0, Plek.heup(lijf), 0))
 end
 
 local function einde(speler: Player, s: Speler)
@@ -168,7 +169,7 @@ function ACTIES.Kies(speler, s, soort, nr)
 	local heb, uit = s.p.heb[soort], {} :: { Doelen.Gehaald }
 	if not heb[tostring(nr)] then
 		local prijs = ding.prijs
-		if not prijs or s.p.munten < prijs then return end
+		if not prijs or ding.robux or s.p.munten < prijs then return end
 		s.p.munten -= prijs; heb[tostring(nr)] = true
 		if soort == "hoed" then Doelen.telHoeden(s.p, uit) end
 	end
@@ -191,6 +192,19 @@ Actie.OnServerEvent:Connect(function(speler, soort: any, ...: any)
 	s.tel += 1
 	if s.tel <= 60 then f(speler, s, ...) end
 end)
+
+-- Robux: Roblox blijft dit aanroepen tot wij zeggen dat het bewaard is, dus niemand raakt een aankoop kwijt
+MarketplaceService.ProcessReceipt = function(bon: any)
+	local speler = Players:GetPlayerByUserId(bon.PlayerId)
+	local s = speler and spelers[speler]
+	local a = Doelen.aanbod(bon.ProductId)
+	if not speler or not s or not s.geladen or not a then return Enum.ProductPurchaseDecision.NotProcessedYet end
+	if Doelen.koop(s.p, a, tostring(bon.PurchaseId)) then
+		Nieuws:FireClient(speler, "Gehaald", { soort = "aankoop", titel = "Bedankt!", tekst = `{a.naam} is van jou.`, munten = a.munten })
+		stuurProfiel(speler)
+	end
+	return if Opslag.bewaar(speler.UserId, s.p) then Enum.ProductPurchaseDecision.PurchaseGranted else Enum.ProductPurchaseDecision.NotProcessedYet
+end
 
 local function lijfErbij(speler: Player, lijf: Model)
 	local s = spelers[speler]

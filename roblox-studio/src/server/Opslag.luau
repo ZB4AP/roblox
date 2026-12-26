@@ -31,10 +31,10 @@ function Opslag.laad(id: number): (Doelen.Profiel, boolean)
 	end
 	return vers, ok
 end
-function Opslag.bewaar(id: number, p: Doelen.Profiel)
+function Opslag.bewaar(id: number, p: Doelen.Profiel): boolean
 	local winkel = spelers
-	if not winkel then return end
-	probeer("Bewaren", function() winkel:SetAsync("s" .. id, p, { id }); return true end)
+	if not winkel then return false end
+	return (probeer("Bewaren", function() winkel:SetAsync("s" .. id, p, { id }); return true end))
 end
 
 local function top(spel: string, dag: number): OrderedDataStore

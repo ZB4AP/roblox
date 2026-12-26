@@ -44,11 +44,11 @@ end
 
 -- tijdens het klimmen
 local hud = kader(gui, UDim2.fromScale(1, 1), UDim2.new()); hud.Visible = false
-local meterKader = kader(hud, UDim2.fromOffset(260, 130), UDim2.fromOffset(14, 6)); schaal(meterKader)
-local hoogte = tekst(meterKader, "0 m", 58, WIT, UDim2.fromOffset(260, 56), UDim2.new(), KOP); rand(hoogte, 3)
-local lavaT = tekst(meterKader, "", 18, Color3.fromHex("ffd9a0"), UDim2.fromOffset(260, 22), UDim2.fromOffset(2, 58)); rand(lavaT, 2)
-local muntT = tekst(meterKader, "", 18, ZON, UDim2.fromOffset(260, 22), UDim2.fromOffset(2, 82)); rand(muntT, 2)
-local vaartT = tekst(hud, "", 34, ZON, UDim2.fromOffset(260, 40), UDim2.new(1, -274, 0, 50), KOP, Enum.TextXAlignment.Right); rand(vaartT, 3)
+local meterKader = kader(hud, UDim2.fromOffset(300, 160), UDim2.new(1, -14, 0, 6), Vector2.new(1, 0)); schaal(meterKader)
+local hoogte = tekst(meterKader, "0 m", 58, WIT, UDim2.fromOffset(300, 56), UDim2.new(), KOP, Enum.TextXAlignment.Right); rand(hoogte, 3)
+local lavaT = tekst(meterKader, "", 18, Color3.fromHex("ffd9a0"), UDim2.fromOffset(300, 22), UDim2.fromOffset(0, 58), nil, Enum.TextXAlignment.Right); rand(lavaT, 2)
+local muntT = tekst(meterKader, "", 18, ZON, UDim2.fromOffset(300, 22), UDim2.fromOffset(0, 82), nil, Enum.TextXAlignment.Right); rand(muntT, 2)
+local vaartT = tekst(meterKader, "", 34, ZON, UDim2.fromOffset(300, 40), UDim2.fromOffset(0, 110), KOP, Enum.TextXAlignment.Right); rand(vaartT, 3)
 local versteenKnop = knop(hud, "", UDim2.fromOffset(120, 84), UDim2.new(1, -330, 1, -190), INKT, 20, function() Scherm.opVersteen() end)
 versteenKnop.TextColor3 = WIT; versteenKnop.BackgroundTransparency = 0.15
 local laadKader = kader(versteenKnop, UDim2.fromOffset(84, 20), UDim2.new(0.5, 0, 0, 12), Vector2.new(0.5, 0))
@@ -107,7 +107,8 @@ end
 
 -- menu
 local menu = kader(gui, UDim2.fromOffset(420, 330), UDim2.new(0.5, 0, 1, -14), Vector2.new(0.5, 1)); schaal(menu)
-local titel = tekst(menu, "Versteen", 66, WIT, UDim2.new(1, 0, 0, 62), UDim2.new(), KOP, Enum.TextXAlignment.Center); rand(titel, 4)
+local titel = tekst(menu, "Ultimate Jump Obby", 47, WIT, UDim2.new(1, 40, 0, 46), UDim2.fromOffset(-20, -8), KOP, Enum.TextXAlignment.Center); rand(titel, 4)
+local onder = tekst(menu, "(impossible!!!!)", 26, ZON, UDim2.new(1, 0, 0, 28), UDim2.fromOffset(0, 35), KOP, Enum.TextXAlignment.Center); rand(onder, 3)
 local uitleg = tekst(menu, "", 17, WIT, UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 64), nil, Enum.TextXAlignment.Center); rand(uitleg, 2)
 export type Menu = { kies: (string) -> (), speel: () -> (), open: (string) -> () }
 local acties: Menu = { kies = function() end, speel = function() end, open = function() end }
@@ -125,7 +126,6 @@ end
 function Scherm.menu(aan: boolean, spel: string?)
 	menu.Visible = aan
 	if spel then
-		titel.Text = if spel == "stuiter" then "Stuiter" else "Versteen"
 		uitleg.Text = if spel == "stuiter" then "Je springt vanzelf. Stuur links en rechts rond de toren en mis geen blok." else "Klim voor de lava uit. Te ver? Verander in steen en spring van jezelf af."
 		for n, b in keus do b.BackgroundColor3 = if n == spel then WIT else INKT; b.TextColor3 = if n == spel then INKT else WIT end
 	end
@@ -141,7 +141,9 @@ rol.Size = UDim2.new(1, -24, 1, -72); rol.Position = UDim2.fromOffset(12, 60); r
 rol.ScrollBarImageColor3 = INKT; rol.AutomaticCanvasSize = Enum.AutomaticSize.Y; rol.CanvasSize = UDim2.new(); rol.Parent = paneel
 local stapel = Instance.new("UIListLayout"); stapel.Padding = UDim.new(0, 8); stapel.SortOrder = Enum.SortOrder.LayoutOrder; stapel.Parent = rol
 Scherm.opSluit = function() end
-function Scherm.sluit() paneel.Visible = false; Scherm.opSluit() end
+local function chat(aan: boolean) pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.Chat, aan) end) end
+pcall(function() game:GetService("StarterGui"):SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false) end) -- we hebben een eigen ranglijst
+function Scherm.sluit() paneel.Visible = false; chat(true); Scherm.opSluit() end
 function Scherm.isOpen(): boolean return paneel.Visible end
 function Scherm.lijst(kop: string, rijen: { Rij }, houd: boolean?)
 	paneelTitel.Text = kop
@@ -163,7 +165,7 @@ function Scherm.lijst(kop: string, rijen: { Rij }, houd: boolean?)
 		end
 	end
 	if not houd then rol.CanvasPosition = Vector2.zero end
-	paneel.Visible = true
+	paneel.Visible = true; chat(false)
 end
 
 -- resultaat

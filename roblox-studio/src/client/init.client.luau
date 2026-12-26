@@ -4,6 +4,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local ContextActionService = game:GetService("ContextActionService")
 local SoundService = game:GetService("SoundService")
+local MarketplaceService = game:GetService("MarketplaceService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Gedeeld = ReplicatedStorage:WaitForChild("Gedeeld")
 local Toren = require(Gedeeld:WaitForChild("Toren"))
@@ -69,7 +70,7 @@ local function zetKlaar(r: Run)
 	if not c or not romp or not h then return end
 	h.PlatformStand = false; h.AutoRotate = true
 	romp.Anchored = true
-	local p = oorsprong(r) + Vector3.new(10 * S, Plek.HEUP + 0.1, 0)
+	local p = oorsprong(r) + Vector3.new(10 * S, Plek.heup(c) + 0.1, 0)
 	c:PivotTo(CFrame.lookAt(p, p + Vector3.new(0, 0, 10)))
 	romp.AssemblyLinearVelocity = Vector3.zero
 	local cam = workspace.CurrentCamera :: Camera
@@ -117,7 +118,7 @@ local function sterf()
 	for _, m in r.eigen do m:Destroy() end
 	zetKlaar(r)
 end
-local function meters(romp: BasePart, r: Run): (number, number, number) return Plek.meters(r.spel, r.uitd ~= nil, romp.Position - Vector3.new(0, Plek.HEUP, 0)) end
+local function meters(romp: BasePart, r: Run): (number, number, number) return Plek.meters(r.spel, r.uitd ~= nil, romp.Position - Vector3.new(0, Plek.heup(ik.Character), 0)) end
 local function vertrek(r: Run) if not r.begonnen then r.begonnen = true; Actie:FireServer("Vertrek", r.nr) end end
 
 local function verder(r: Run, b: Toren.Blok)
@@ -262,6 +263,8 @@ local function stapStuiter(r: Run, dt: number, romp: BasePart, h: Humanoid)
 	romp.Anchored = false; h.PlatformStand = true; h.AutoRotate = false
 	local stuur = 0
 	if besturing then stuur = -(besturing:GetMoveVector() :: Vector3).X end -- rechts op het scherm is een kleinere hoek
+	local test = if RunService:IsStudio() then ik:GetAttribute("TestStuur") else nil
+	if type(test) == "number" then stuur = test end
 	if not r.begonnen and (math.abs(stuur) > 0.1 or wilVersteen or h.Jump) then vertrek(r); r.vy = HUP end
 	local t = klok()
 	if r.begonnen then
@@ -314,7 +317,7 @@ local function stapStuiter(r: Run, dt: number, romp: BasePart, h: Humanoid)
 		if raak then r.vy = 7; r.va = (dx * -math.sin(r.a) + dz * math.cos(r.a)) * 9 end
 		r.lava = math.max(r.lava + math.min(1.6, 0.2 + r.t * 0.008) * dt, r.hoogte - 8.5, r.top - 17)
 	end
-	local p = Plek.wereld(r.spel, r.uitd ~= nil, math.cos(r.a) * 10, r.y, math.sin(r.a) * 10) + Vector3.new(0, Plek.HEUP, 0)
+	local p = Plek.wereld(r.spel, r.uitd ~= nil, math.cos(r.a) * 10, r.y, math.sin(r.a) * 10) + Vector3.new(0, Plek.heup(ik.Character), 0)
 	local raaklijn = Vector3.new(-math.sin(r.a), 0, math.cos(r.a)) * (if math.abs(r.va) > 1 then math.sign(r.va) else 0)
 	local kijk = if raaklijn.Magnitude > 0 then raaklijn else Vector3.new(math.cos(r.a), 0, math.sin(r.a))
 	romp.CFrame = CFrame.lookAt(p, p + kijk)
@@ -362,7 +365,16 @@ RunService:BindToRenderStep("VersteenCamera", Enum.RenderPriority.Camera.Value +
 		cam.CFrame = CFrame.lookAt(o + Vector3.new(math.cos(r.a) * afstand, camY + 3, math.sin(r.a) * afstand) * S, o + Vector3.new(0, camY + 0.6, 0) * S)
 		return
 	end
-	if cam.CameraType == Enum.CameraType.Scriptable then cam.CameraType = Enum.CameraType.Custom end
+	if stand ~= "spel" then -- in het menu kijk je je avatar aan
+		cam.CameraType = Enum.CameraType.Scriptable; cam.FieldOfView = 60; vorigeHoek = nil
+		local p = oorsprong(r) + Vector3.new(10 * S, 3, 0)
+		cam.CFrame = CFrame.lookAt(p + Vector3.new(6, 1.5, 17), p + Vector3.new(0, -3.6, 0))
+		return
+	end
+	if cam.CameraType == Enum.CameraType.Scriptable then
+		cam.CameraType = Enum.CameraType.Custom; cam.FieldOfView = 70
+		cam.CFrame = CFrame.lookAt(romp.Position + Vector3.new(7, 9, -22), romp.Position + Vector3.new(0, 2, 0))
+	end
 	local d = romp.Position - oorsprong(r)
 	local hoek = math.atan2(d.Z, d.X)
 	if vorigeHoek and stand == "spel" then
@@ -376,6 +388,7 @@ end)
 ----- knoppen en menu
 ContextActionService:BindAction("Versteen", function(_, s) if s == Enum.UserInputState.Begin and stand == "spel" then wilVersteen = true end; return Enum.ContextActionResult.Pass end, false, Enum.KeyCode.E, Enum.KeyCode.LeftShift, Enum.KeyCode.ButtonX)
 Scherm.opVersteen = function() if stand == "spel" then wilVersteen = true end end
+if RunService:IsStudio() then ik:GetAttributeChangedSignal("TestVersteen"):Connect(Scherm.opVersteen) end -- alleen voor testen in Studio
 
 local function speel(u: string?)
 	if stand == "laden" then return end
@@ -432,17 +445,29 @@ function OPEN.opdr(houd)
 	end
 	Scherm.lijst("Vandaag", rijen, houd)
 end
+local robuxPrijs: { [number]: number } = {}
+task.spawn(function()
+	for _, a in Doelen.ROBUX do
+		if a.id > 0 then local ok, info = pcall(function() return MarketplaceService:GetProductInfoAsync(a.id, Enum.InfoType.Product) end); local prijs = if ok then tonumber(info.PriceInRobux) else nil; if prijs then robuxPrijs[a.id] = prijs end end
+	end
+end)
 function OPEN.kast(houd)
 	local rijen: { Scherm.Rij } = { { titel = `Je hebt {profiel.munten} munten`, kop = true } }
+	for _, a in Doelen.ROBUX do
+		local al, prijs = Doelen.heeftAl(profiel, a), robuxPrijs[a.id]
+		if prijs or RunService:IsStudio() then -- zonder productnummer is het alleen in Studio te zien
+			table.insert(rijen, { titel = a.naam, tekst = a.tekst, knop = if al then "Heb je al" elseif prijs then `{prijs} Robux` else "Nummer mist", klik = if prijs and not al then function() MarketplaceService:PromptProductPurchase(ik, a.id) end else nil })
+		end
+	end
 	for _, k in { { "hoed", "Hoeden" }, { "spoor", "Sporen" }, { "beeld", "Beelden" } } do
 		table.insert(rijen, { titel = k[2], kop = true })
 		for i, d in Doelen.DINGEN[k[1]] do
 			local nr = i - 1
 			local heb, aan, prijs = profiel.heb[k[1]][tostring(nr)] == true, profiel.aan[k[1]] == nr, d.prijs
-			local via = if not heb and not prijs then Doelen.prestatieVoor(k[1], nr) else nil
+			local via = if not heb and not prijs and not d.robux then Doelen.prestatieVoor(k[1], nr) else nil
 			local kan = not aan and (heb or (prijs ~= nil and profiel.munten >= prijs))
-			table.insert(rijen, { titel = d.naam, tekst = if via then `Vrij te spelen met {via.titel}` else nil, kleur = if aan then Color3.fromHex("ffc93c") else nil,
-				knop = if aan then "Aan" elseif heb then "Aantrekken" elseif via then "Op slot" else `{prijs} munten`, klik = if kan then function() Actie:FireServer("Kies", k[1], nr) end else nil })
+			table.insert(rijen, { titel = d.naam, tekst = if via then `Vrij te spelen met {via.titel}` elseif d.robux and not heb then "Zit in het Kristalpakket" else nil, kleur = if aan then Color3.fromHex("ffc93c") else nil,
+				knop = if aan then "Aan" elseif heb then "Aantrekken" elseif via or not prijs then "Op slot" else `{prijs} munten`, klik = if kan then function() Actie:FireServer("Kies", k[1], nr) end else nil })
 		end
 	end
 	Scherm.lijst("Uiterlijk", rijen, houd)

@@ -2,7 +2,13 @@
 -- Omrekenen tussen meters in de toren en studs in de wereld, en de datum in Nederland.
 local Toren = require(script.Parent.Toren)
 local Plek = {}
-Plek.HEUP = 3 -- van voeten tot het midden van de avatar, in studs
+-- van voeten tot het midden van de avatar, in studs; verschilt per avatar
+function Plek.heup(lijf: Model?): number
+	local h = lijf and lijf:FindFirstChildOfClass("Humanoid")
+	local r = lijf and lijf:FindFirstChild("HumanoidRootPart")
+	if not h or not r or not r:IsA("BasePart") or h.RigType == Enum.HumanoidRigType.R6 then return 3 end
+	return h.HipHeight + r.Size.Y / 2
+end
 local S = Toren.SCHAAL
 
 -- Elke game heeft een eigen toren; uitdagingen staan apart

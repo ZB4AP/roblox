@@ -1,5 +1,5 @@
 {
-  "name": "Versteen",
+  "name": "Ultimate Jump Obby",
   "tree": {
     "$className": "DataModel",
     "Workspace": { "$className": "Workspace", "$properties": { "Gravity": 102, "FallenPartsDestroyHeight": -400, "StreamingEnabled": false },

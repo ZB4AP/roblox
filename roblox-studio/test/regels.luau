@@ -36,6 +36,11 @@ assert(Run.versteen(r, 10, 1, 0, 10, 1, 0) and not Run.versteen(r, 10, 1, 0, 10,
 local p = Doelen.nieuwProfiel(); Doelen.nieuweDag(p, 20261226); assert(#p.opdr == 3)
 local uit = {}; Doelen.tel(p, "versteen", 1, uit); assert(uit[1].id == "steen1" and p.munten >= 10); Doelen.tel(p, "hoogte", 260, uit); assert(p.heb.hoed["9"] and p.heb.spoor["1"] and p.heb.beeld["2"])
 for _, pr in Doelen.PRESTATIES do if pr.geeft then assert(Doelen.DINGEN[pr.geeft.soort][pr.geeft.nr + 1].prijs == nil, pr.id) end end
-for soort, l in Doelen.DINGEN do for i, d in l do assert(d.prijs or Doelen.prestatieVoor(soort, i - 1), soort .. i .. " is niet te krijgen") end end
-local fout = 0
+for soort, l in Doelen.DINGEN do for i, d in l do assert(d.prijs or d.robux or Doelen.prestatieVoor(soort, i - 1), soort .. i .. " is niet te krijgen") end end
+-- Robux: één bon telt één keer, pakket geeft alle drie de dingen
+local k = Doelen.nieuwProfiel()
+assert(Doelen.koop(k, Doelen.ROBUX[1], "a") and not Doelen.koop(k, Doelen.ROBUX[1], "a") and k.munten == 300)
+assert(Doelen.koop(k, Doelen.ROBUX[4], "b") and k.heb.hoed["12"] and k.heb.spoor["7"] and k.heb.beeld["6"] and Doelen.heeftAl(k, Doelen.ROBUX[4]))
+assert(Doelen.aanbod(0) == nil)
+for _, a in Doelen.ROBUX do for _, g in a.geeft or {} do assert(Doelen.DINGEN[g.soort][g.nr + 1].robux) end end
 print("alles goed")

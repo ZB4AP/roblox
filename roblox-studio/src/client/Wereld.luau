@@ -41,10 +41,10 @@ local function deel(maat: Vector3, k: number, materiaal: Enum.Material?): Part
 	p.TopSurface = Enum.SurfaceType.Smooth; p.BottomSurface = Enum.SurfaceType.Smooth
 	return p
 end
-local lava = deel(Vector3.new(700, 6, 700), 0xff6a20, Enum.Material.CrackedLava); lava.Name = "Lava"; lava.Parent = map
-local gloed = deel(Vector3.new(700, 1, 700), 0xffa030, Enum.Material.Neon); gloed.Transparency = 0.72; gloed.Parent = map
+local lava = deel(Vector3.new(700, 6, 700), 0xff4a14, Enum.Material.CrackedLava); lava.Name = "Lava"; lava.Parent = map
+local gloed = deel(Vector3.new(700, 1, 700), 0xff3c08, Enum.Material.Neon); gloed.Transparency = 0.8; gloed.Parent = map
 local kern = deel(Vector3.new(2000, 12 * S, 12 * S), 0x777777); kern.Shape = Enum.PartType.Cylinder; kern.Transparency = 1; kern.CanCollide = true; kern.Parent = map
-for _ = 1, 24 * 10 do local p = deel(Vector3.one, 0xffffff, Enum.Material.Slate); p.Parent = map; table.insert(pilaar, p) end
+for _ = 1, 24 * 10 do local p = deel(Vector3.one, 0xffffff); p.Parent = map; table.insert(pilaar, p) end
 
 local function maakBlok(b: Toren.Blok, vast: boolean): Ding
 	local m, rest = Instance.new("Model"), {} :: { { p: BasePart, d: CFrame } }
@@ -129,7 +129,7 @@ function Wereld.teken(level: Toren.Level, staat: { [number]: Staat }, gepakt: { 
 		if gepakt[i] or m.y < y - 20 or m.y > y + 35 then continue end
 		local p = munten[i]
 		if not p then
-			p = deel(Vector3.new(0.35, 2, 2), 0xffc93c, Enum.Material.Neon); p.Shape = Enum.PartType.Cylinder; p.Parent = map; munten[i] = p
+			p = deel(Vector3.new(0.35, 2, 2), 0xffc93c); p.Shape = Enum.PartType.Cylinder; p.Parent = map; munten[i] = p
 		end
 		p.CFrame = CFrame.new(o + Vector3.new(m.x, m.y, m.z) * S) * draai
 	end

@@ -7,12 +7,13 @@ export type Geeft = { soort: string, nr: number }
 export type Prestatie = { id: string, titel: string, tekst: string, teller: string, doel: number, munten: number, geeft: Geeft? }
 export type Opties = { lavaX: number?, zwaar: number?, smal: number?, wind: number?, maxSteen: number?, brokkel: boolean?, drijf: boolean?, feest: boolean?, nacht: boolean? }
 export type Uitdaging = { id: string, spel: string, titel: string, tekst: string, nodig: number, doelen: { number }, meet: string, seed: number, opties: Opties }
-export type Ding = { naam: string, prijs: number?, k: { number }?, vorm: string? }
+export type Ding = { naam: string, prijs: number?, k: { number }?, vorm: string?, robux: boolean? }
+export type Aanbod = { id: number, naam: string, tekst: string, munten: number, geeft: { Geeft }? }
 export type Opdracht = { i: number, n: number, v: number }
 export type Profiel = {
 	munten: number, tellers: { [string]: number }, prest: { [string]: boolean }, sterren: { [string]: number },
 	heb: { [string]: { [string]: boolean } }, aan: { [string]: number },
-	opdrDag: number, opdr: { Opdracht }, laatsteDag: number, bestDag: number, best: { [string]: number },
+	opdrDag: number, opdr: { Opdracht }, laatsteDag: number, bestDag: number, best: { [string]: number }, bonnen: { string },
 }
 
 local Doelen = {}
@@ -69,16 +70,19 @@ Doelen.DINGEN = {
 		{ naam = "Antenne", prijs = 200, vorm = "antenne" }, { naam = "Pet", prijs = 320, vorm = "pet" }, { naam = "Vlam", prijs = 480, vorm = "vlam" },
 		{ naam = "Halo", prijs = 700, vorm = "halo" }, { naam = "Kroon", prijs = 1200, vorm = "kroon" },
 		{ naam = "Graniethelm", vorm = "helm" }, { naam = "Wolkje", vorm = "wolk" }, { naam = "Kikkerogen", vorm = "ogen" }, { naam = "Sterrenkroon", vorm = "sterren" },
+		{ naam = "Kristalkroon", vorm = "kristal", robux = true },
 	},
 	spoor = {
 		{ naam = "Geen spoor", prijs = 0 }, { naam = "Vonken", k = { 0xff5a2b, 0xffb02e } }, { naam = "Blaadjes", k = { 0x7bd14f, 0x3f7d43 } },
 		{ naam = "Regenboog", k = { 0xff4f6d, 0xffc93c, 0x3df0a2, 0x54a8ff, 0xb07bff } }, { naam = "Sneeuw", k = { 0xffffff, 0xcff3ff } },
 		{ naam = "Sterrenstof", k = { 0xffe45c, 0xffffff, 0xa58bff } }, { naam = "Bellen", prijs = 250, k = { 0x54f0ff, 0x9fe8ff } },
+		{ naam = "Kristalspoor", k = { 0x54f0ff, 0xff7ae0, 0xffffff }, robux = true },
 	},
 	beeld = {
 		{ naam = "Graniet", prijs = 0, k = { 0x9aa5ae, 0x86929c, 0x727d87 } }, { naam = "Klei", k = { 0xd98a5b, 0xc06f43, 0x9c5432 } },
 		{ naam = "IJs", k = { 0xc9f2ff, 0x8fdcf7, 0x62bfe4 } }, { naam = "Jade", k = { 0x7fe0ae, 0x45b884, 0x2c8a61 } },
 		{ naam = "Goud", k = { 0xffdf6b, 0xf0b51f, 0xc48a08 } }, { naam = "Obsidiaan", prijs = 400, k = { 0x4a3f63, 0x322a47, 0x211b31 } },
+		{ naam = "Kristal", k = { 0x9ffbff, 0x54d8f0, 0x2f9fc4 }, robux = true },
 	},
 } :: { [string]: { Ding } }
 
@@ -89,10 +93,38 @@ Doelen.OPDRACHTEN = {
 	{ teller = "hoogteS", tekst = "Kom in Stuiter %d meter hoog", keus = { 60, 100, 150 }, munten = 60 }, { teller = "veer", tekst = "Gebruik %d springkussens", keus = { 4, 7 }, munten = 40 },
 }
 
+-- Te koop met Robux. Alleen uiterlijk en munten, nooit hoogte of extra kansen.
+-- Maak de producten op create.roblox.com (Monetization, Developer Products) en zet de nummers hier. 0 = niet te koop.
+Doelen.ROBUX = {
+	{ id = 0, naam = "Zakje munten", tekst = "300 munten", munten = 300 },
+	{ id = 0, naam = "Kist munten", tekst = "1.000 munten", munten = 1000 },
+	{ id = 0, naam = "Schatkamer", tekst = "3.000 munten", munten = 3000 },
+	{ id = 0, naam = "Kristalpakket", tekst = "Kristalkroon, kristalspoor en kristallen beelden", munten = 0, geeft = { { soort = "hoed", nr = 12 }, { soort = "spoor", nr = 7 }, { soort = "beeld", nr = 6 } } },
+} :: { Aanbod }
+function Doelen.aanbod(id: number): Aanbod?
+	if id <= 0 then return nil end
+	for _, a in Doelen.ROBUX do if a.id == id then return a end end
+	return nil
+end
+function Doelen.heeftAl(p: Profiel, a: Aanbod): boolean
+	local g = a.geeft
+	return g ~= nil and p.heb[g[1].soort][tostring(g[1].nr)] == true
+end
+-- Verwerkt een aankoop precies één keer; hetzelfde bonnummer telt nooit dubbel.
+function Doelen.koop(p: Profiel, a: Aanbod, bon: string): boolean
+	if table.find(p.bonnen, bon) then return false end
+	table.insert(p.bonnen, bon)
+	if #p.bonnen > 100 then table.remove(p.bonnen, 1) end
+	if Doelen.heeftAl(p, a) then p.munten += 1000 end -- toch dubbel gekocht: dan munten
+	p.munten += a.munten
+	for _, g in a.geeft or {} do p.heb[g.soort][tostring(g.nr)] = true end
+	return true
+end
+
 function Doelen.nieuwProfiel(): Profiel
 	return {
 		munten = 0, tellers = {}, prest = {}, sterren = {}, heb = { hoed = { ["0"] = true }, spoor = { ["0"] = true }, beeld = { ["0"] = true } },
-		aan = { hoed = 0, spoor = 0, beeld = 0 }, opdrDag = 0, opdr = {}, laatsteDag = 0, bestDag = 0, best = {},
+		aan = { hoed = 0, spoor = 0, beeld = 0 }, opdrDag = 0, opdr = {}, laatsteDag = 0, bestDag = 0, best = {}, bonnen = {},
 	}
 end
 
